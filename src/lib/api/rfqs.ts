@@ -86,7 +86,7 @@ export interface PublicRfq {
   status: string;
   createdAt: string;
   companyCode: string;
-  costCenterName: string;
+  obraName?: string;
   description: string;
   notes?: string;
   items: {
@@ -187,7 +187,7 @@ export const rfqsApi = {
               id: "",
               code: pub.code,
               description: pub.description || pub.title,
-              category: pub.costCenterName || "",
+              category: pub.obraName || "",
               companyCode: pub.companyCode,
               items: pub.items || [],
             },

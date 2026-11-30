@@ -393,7 +393,7 @@ export default function CotacaoFornecedorPage() {
             <p className={styles.subtitleLarge}>{rfq.title}</p>
             <div className={styles.metadataTags}>
               <span className={styles.infoTag}>
-                <Icon name="layers-three-01" /> Almoxarifado: {rfq.costCenterName}
+                <Icon name="layers-three-01" /> Obra: {rfq.obraName || "Geral"}
               </span>
               <span className={styles.infoTag}>
                 <Icon name="package" /> {rfq.items?.length || 0} item(ns) a cotar

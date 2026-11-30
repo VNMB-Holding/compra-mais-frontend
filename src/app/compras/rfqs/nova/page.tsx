@@ -249,7 +249,7 @@ export default function NewRfqPage() {
               descricao: parseItemDescription(it.description, (it as any).referenceUrl).cleanDescription,
               qtd: Number(it.quantity) || 1,
               unidade: it.unit || "UN",
-              category: (it as any).category || (it as any).costCenterName,
+              category: (it as any).category || (it as any).corporateWorkSite,
               activeRfqCode,
               isOccupied: Boolean(activeRfqCode),
             };

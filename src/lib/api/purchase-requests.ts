@@ -40,8 +40,8 @@ export interface PurchaseRequest {
   corporateStockLocation?: string;
   corporateOriginReq?: string;
   corporateIntegration?: string;
-  costCenterCode?: string;
-  costCenterName?: string;
+  obraId?: string;
+  obraName?: string;
   source?: string;
   rawPayload?: any;
   createdAt: string;
@@ -72,8 +72,8 @@ export interface RequestItem {
   quantity: number;
   unit: string;
   estimatedUnitPrice?: number;
-  costCenterCode?: string;
-  costCenterName?: string;
+  obraId?: string;
+  obraName?: string;
   requiredDate?: string;
   corporateItemCode?: string;
   corporateItemNumber?: number;

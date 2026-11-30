@@ -15,6 +15,8 @@ import { maskPhone } from "@/lib/utils/masks";
 import { COMPANY_BRANCHES, findCompanyBranch } from "@/lib/constants/companies";
 import { isPuraFeUser } from "@/lib/utils/tenant";
 import MinhasSolicitacoesTab from "./MinhasSolicitacoesTab";
+import SolicitarNovaObraTab from "./SolicitarNovaObraTab";
+import { obrasApi, Obra } from "@/lib/api/obras";
 
 interface ItemDemanda {
   id: number;
@@ -151,6 +153,8 @@ export default function SolicitacaoExternaPage() {
   const [solicitanteEmail, setSolicitanteEmail] = useState("");
   const [setor, setSetor] = useState("Administracao");
   const [empresaCode, setEmpresaCode] = useState("");
+  const [obrasList, setObrasList] = useState<Obra[]>([]);
+  const [obraId, setObraId] = useState("");
   const isPuraFe = useMemo(() => isPuraFeUser(user) || empresaCode === "PURAFE", [user, empresaCode]);
   const activeCompanyCode = useMemo(() => {
     if (isPuraFe) return "PURAFE";
@@ -168,7 +172,7 @@ export default function SolicitacaoExternaPage() {
     { id: 1, descricao: "", quantidade: 1, unidade: "UN", valorEstimado: 0, linkReferencia: "" },
   ]);
 
-  const [activeTab, setActiveTab] = useState<"nova" | "historico">("nova");
+  const [activeTab, setActiveTab] = useState<"nova" | "nova-obra" | "historico">("nova");
   const [selectedProtocolToView, setSelectedProtocolToView] = useState<string | null>(null);
 
   const { data: allRequests = [] } = usePurchaseRequests();
@@ -539,8 +543,8 @@ export default function SolicitacaoExternaPage() {
         corporateRequester: `${solicitanteNome.trim()} (${solicitanteWhats.trim()}${solicitanteEmail ? ` - ${solicitanteEmail.trim()}` : ""})`,
         notes: notasFinais || undefined,
         companyCode: empresaCode,
-        costCenterName: setorNomeFormatado,
-        costCenterCode: setor,
+        obraId: obraId || undefined,
+        obraName: selectedObra?.name || undefined,
         estimatedBudget: totalEstimado,
         status: "AwaitingApproval",
         requesterName: solicitanteNome.trim(),
@@ -564,8 +568,7 @@ export default function SolicitacaoExternaPage() {
           unit: it.unidade || "UN",
           estimatedUnitPrice: Number(it.valorEstimado) || 0,
           catalogItemId: it.catalogItemId || undefined,
-          costCenterName: setorNomeFormatado,
-          costCenterCode: setor,
+
           requiredDate: dataDesejada ? new Date(dataDesejada).toISOString() : undefined,
           referenceUrl: it.linkReferencia?.trim() || undefined,
         })),
@@ -745,6 +748,27 @@ export default function SolicitacaoExternaPage() {
     );
   }
 
+  useEffect(() => {
+    let active = true;
+    obrasApi
+      .listPublic(empresaCode || undefined)
+      .then((data) => {
+        if (active) setObrasList(data || []);
+      })
+      .catch(() => {
+        if (active) setObrasList([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [empresaCode]);
+
+  const selectedObra = obrasList.find((o) => o.id === obraId);
+  const obraOptions = obrasList.map((o) => ({
+    label: `${o.code} — ${o.name}`,
+    value: o.id,
+  }));
+
   const branchOptions = COMPANY_BRANCHES.map((b) => ({
     label: `${b.name} (${b.acronym})`,
     value: b.code,
@@ -805,10 +829,11 @@ export default function SolicitacaoExternaPage() {
           <Tabs
             tabs={[
               { id: "nova", label: "Nova Solicitação" },
+              { id: "nova-obra", label: "Solicitar Nova Obra" },
               { id: "historico", label: "Minhas Solicitações", count: myRequestsCount },
             ]}
             activeTab={activeTab}
-            onChange={(tabId) => setActiveTab(tabId as "nova" | "historico")}
+            onChange={(tabId) => setActiveTab(tabId as "nova" | "nova-obra" | "historico")}
           />
         </div>
 
@@ -818,6 +843,11 @@ export default function SolicitacaoExternaPage() {
             onNewRequestClick={() => setActiveTab("nova")}
             initialSelectedProtocol={selectedProtocolToView}
             onClearInitialProtocol={() => setSelectedProtocolToView(null)}
+          />
+        ) : activeTab === "nova-obra" ? (
+          <SolicitarNovaObraTab
+            user={user}
+            onBackToPurchaseRequest={() => setActiveTab("nova")}
           />
         ) : (
           <form onSubmit={handleSubmit} className={styles.form}>
@@ -895,10 +925,48 @@ export default function SolicitacaoExternaPage() {
                 <Select
                   options={branchOptions}
                   value={empresaCode}
-                  onChange={setEmpresaCode}
+                  onChange={(val) => {
+                    setEmpresaCode(val);
+                    setObraId("");
+                  }}
                   placeholder="Selecione a empresa/unidade"
                   triggerClassName={styles.selectTrigger}
                 />
+              </div>
+
+              <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                <label>Obra</label>
+                <Select
+                  options={obraOptions}
+                  value={obraId}
+                  onChange={(val) => {
+                    setObraId(val);
+                    const found = obrasList.find((o) => o.id === val);
+                    if (found?.deliveryAddress && !localEntrega.trim()) {
+                      setLocalEntrega(found.deliveryAddress);
+                    }
+                  }}
+                  placeholder={obraOptions.length > 0 ? "Selecione a obra (opcional)" : "Nenhuma obra cadastrada para esta unidade"}
+                  triggerClassName={styles.selectTrigger}
+                />
+                <div style={{ marginTop: 6, fontSize: 12.5, color: "#64748b" }}>
+                  Não encontrou sua obra?{" "}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("nova-obra")}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      padding: 0,
+                      color: "#007d79",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      textDecoration: "underline",
+                    }}
+                  >
+                    Solicitar criação de nova obra
+                  </button>
+                </div>
               </div>
             </div>
           </div>

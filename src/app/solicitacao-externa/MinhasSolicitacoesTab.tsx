@@ -105,7 +105,7 @@ export default function MinhasSolicitacoesTab({
         const corpCode = (pr.corporateCode || "").toLowerCase();
         const desc = (pr.description || "").toLowerCase();
         const just = (pr.justification || "").toLowerCase();
-        const dept = (pr.department || pr.costCenterName || "").toLowerCase();
+        const dept = (pr.obraName || pr.department || "").toLowerCase();
         const hasItem = pr.items?.some((it) => it.description.toLowerCase().includes(query));
 
         if (
@@ -266,7 +266,7 @@ export default function MinhasSolicitacoesTab({
                   <div className={styles.metaItem}>
                     <span className={styles.metaLabel}>Setor:</span>
                     <span className={styles.metaValue}>
-                      {pr.department || pr.costCenterName || "Geral"}
+                      {pr.obraName || pr.department || "Geral"}
                     </span>
                   </div>
                   <div className={styles.metaItem}>
@@ -536,7 +536,7 @@ export default function MinhasSolicitacoesTab({
                 <div className={styles.infoItem}>
                   <span className={styles.infoLabel}>Área / Centro de Custo</span>
                   <span className={styles.infoValue}>
-                    {activeRequest.department || activeRequest.costCenterName || "Geral"}
+                    {activeRequest.obraName || activeRequest.department || "Geral"}
                   </span>
                 </div>
                 {activeRequest.justification && (

@@ -42,11 +42,6 @@ export interface ApproverOption {
   role?: string;
 }
 
-export interface CostCenterOption {
-  code: string;
-  name: string;
-}
-
 export const adminApi = {
   async getCompanies(): Promise<CompanyBranchConfig[]> {
     try {
@@ -99,18 +94,6 @@ export const adminApi = {
       console.warn("Falha ao consultar /api/users do identity:", err?.message);
     }
 
-    return [];
-  },
-
-  async getCostCenters(): Promise<CostCenterOption[]> {
-    try {
-      const remote = await apiClient.get<CostCenterOption[]>("/api/admin/cost-centers");
-      if (remote && Array.isArray(remote)) {
-        return remote;
-      }
-    } catch (err: any) {
-      console.warn("Falha ao consultar /api/admin/cost-centers:", err?.message);
-    }
     return [];
   },
 

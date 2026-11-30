@@ -40,6 +40,13 @@ export default function Sidebar({
           <Icon name="clipboard" />
           <span className={styles.navText}>Solicitações</span>
         </Link>
+        <Link
+          href="/obras"
+          className={`${styles.navItem} ${isActive("/obras") ? styles.active : ""}`}
+        >
+          <Icon name="layers-three-01" />
+          <span className={styles.navText}>Obras</span>
+        </Link>
       </div>
     </>
   );
@@ -54,6 +61,13 @@ export default function Sidebar({
         >
           <Icon name="clipboard" />
           <span className={styles.navText}>Solicitações</span>
+        </Link>
+        <Link
+          href="/obras"
+          className={`${styles.navItem} ${isActive("/obras") ? styles.active : ""}`}
+        >
+          <Icon name="layers-three-01" />
+          <span className={styles.navText}>Obras</span>
         </Link>
         <Link
           href="/compras/rfqs"
