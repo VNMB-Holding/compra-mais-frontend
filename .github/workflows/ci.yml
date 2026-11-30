@@ -42,8 +42,11 @@ jobs:
       - name: Run Type Check
         run: npx tsc --noEmit
 
-      - name: Run Automated Tests
-        run: npm run test
+      - name: Run Tests & Coverage Gate (min 70%)
+        uses: VNMB-Holding/.github/actions/coverage-gate@main
+        with:
+          threshold: "70"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build Next.js App Check
         run: npm run build
