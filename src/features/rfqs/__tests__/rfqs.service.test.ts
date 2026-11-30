@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { rfqsApi } from "@/features/rfqs";
+import { rfqsApi, rfqsService } from "@/features/rfqs";
 import { apiClient } from "@/lib/api-client";
 
 describe("RFQs Service", () => {
@@ -33,5 +33,29 @@ describe("RFQs Service", () => {
 
     expect(getSpy).toHaveBeenCalledWith("/api/rfqs/rfq-99");
     expect(result).toEqual(mockRfq);
+  });
+
+  it("deve delegar métodos adicionais de rfqsService", async () => {
+    const getSpy = vi.spyOn(apiClient, "get").mockResolvedValue({} as any);
+    const postSpy = vi.spyOn(apiClient, "post").mockResolvedValue({} as any);
+    const patchSpy = vi.spyOn(apiClient, "patch").mockResolvedValue({} as any);
+
+    await rfqsService.getPublicRfq("r1");
+    await rfqsService.getKpis("EMP01");
+    await rfqsService.create({ requestId: "req1", title: "T", closesAt: "2026-12-01" });
+    await rfqsService.createProposal("r1", { supplierId: "s1", unitPrice: 10 });
+    await rfqsService.submitPublicProposal("r1", { supplierId: "s1", unitPrice: 10 } as any);
+    await rfqsService.selectWinner("r1", "p1");
+    await rfqsService.createPo("r1", "b1");
+    await rfqsService.updateStatus("r1", "Closed");
+    await rfqsService.inviteUnregisteredSupplier("r1", {
+      cnpj: "123",
+      corporateName: "X",
+      contactEmail: "x@y.com",
+    });
+
+    expect(getSpy).toHaveBeenCalledTimes(2);
+    expect(postSpy).toHaveBeenCalledTimes(5);
+    expect(patchSpy).toHaveBeenCalledTimes(2);
   });
 });

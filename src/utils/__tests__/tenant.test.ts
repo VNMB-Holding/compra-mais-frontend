@@ -1,12 +1,14 @@
 import { describe, it, expect } from "vitest";
 import {
   isVnmbUser,
+  isPuraFeUser,
   getCompanyFilterOptions,
   getPrimaryCompanyOptions,
   getBranchCompanyOptions,
   getTenantDisplayName,
   formatCorporateBranch,
-} from "@/utils";
+  resolvePurchaseRequestBranch,
+} from "@/lib/utils/tenant";
 
 describe("Tenant Utilities", () => {
   describe("isVnmbUser", () => {
@@ -126,6 +128,86 @@ describe("Tenant Utilities", () => {
 
     it("deve formatar corretamente por sigla da filial", () => {
       expect(formatCorporateBranch(undefined, "VBT")).toBe("VB AGRO LTDA - CASTANHEIRA (VBT)");
+    });
+
+    it("deve resolver via tenantId e filialStr não mapeado", () => {
+      expect(formatCorporateBranch(undefined, undefined, "2345")).toBe(
+        "VB AGRO LTDA - Vargem Grande (VBA)",
+      );
+      expect(formatCorporateBranch(undefined, undefined, "custom-tenant")).toBe("custom-tenant");
+      expect(formatCorporateBranch(undefined, "Filial XYZ")).toBe("Filial XYZ");
+    });
+  });
+
+  describe("isPuraFeUser e fluxos Pura Fé", () => {
+    const puraUser = {
+      id: "u1",
+      name: "Pura",
+      email: "admin@purafe.org",
+      role: "ADMIN" as const,
+      tenantId: "PURAFE",
+      tenantName: "Igreja Pura Fé",
+    };
+
+    it("deve identificar usuário Pura Fé", () => {
+      expect(isPuraFeUser(puraUser as any)).toBe(true);
+      expect(isVnmbUser(puraUser as any)).toBe(false);
+    });
+
+    it("deve retornar apenas opção PURAFE nos filtros e opções primárias", () => {
+      const opts = getCompanyFilterOptions(puraUser as any, [
+        { code: "PURAFE", name: "IGREJA PURA FÉ", acronym: "IPF" } as any,
+      ]);
+      expect(opts).toEqual([{ label: "IGREJA PURA FÉ (IPF)", value: "PURAFE" }]);
+
+      const prim = getPrimaryCompanyOptions(puraUser as any);
+      expect(prim).toHaveLength(1);
+      expect(prim[0].code).toBe("PURAFE");
+    });
+  });
+
+  describe("getTenantDisplayName com availableTenants", () => {
+    it("deve resolver pelo availableTenants do usuário ou retornar o próprio tenantId", () => {
+      const user = {
+        availableTenants: [
+          { id: "t1", name: "VBA" },
+          { id: "t2", name: "Unidade Custom" },
+        ],
+      } as any;
+      expect(getTenantDisplayName("t1", user)).toBe("VB AGRO LTDA - Vargem Grande (VBA)");
+      expect(getTenantDisplayName("t2", user)).toBe("Unidade Custom");
+      expect(getTenantDisplayName("desconhecido", user)).toBe("desconhecido");
+    });
+  });
+
+  describe("resolvePurchaseRequestBranch", () => {
+    it("deve resolver por branchName, notes, companyCode, filialCode, corporateFilial, tenantId e null", () => {
+      expect(resolvePurchaseRequestBranch(null)).toBe("VB AGRO LTDA");
+      expect(resolvePurchaseRequestBranch({ branchName: "2345" })).toBe(
+        "VB AGRO LTDA - Vargem Grande (VBA)",
+      );
+      expect(resolvePurchaseRequestBranch({ branchName: "Fazenda Sul" })).toBe("Fazenda Sul");
+      expect(
+        resolvePurchaseRequestBranch({ notes: "Obs\nEmpresa/Unidade: 2346\nMais" }),
+      ).toBe("VB AGRO LTDA - Colina (VBB)");
+      expect(
+        resolvePurchaseRequestBranch({ notes: "Empresa/Unidade: Unidade Especial" }),
+      ).toBe("Unidade Especial");
+      expect(resolvePurchaseRequestBranch({ companyCode: "2363" })).toBe(
+        "VB AGRO LTDA - CASTANHEIRA (VBT)",
+      );
+      expect(resolvePurchaseRequestBranch({ filialCode: "2364" })).toBe(
+        "VB AGRO LTDA - TERENOS (VMS)",
+      );
+      expect(resolvePurchaseRequestBranch({ corporateFilial: "2394" })).toBe(
+        "VB AGRO LTDA - JUINA (VBJ)",
+      );
+      expect(resolvePurchaseRequestBranch({ tenantId: "2397" })).toBe(
+        "VB AGRO LTDA - TAPURAH (VBC)",
+      );
+      expect(resolvePurchaseRequestBranch({ corporateColigada: 1, corporateFilial: 99 })).toBe(
+        "Coligada 1 / Filial 99",
+      );
     });
   });
 });
