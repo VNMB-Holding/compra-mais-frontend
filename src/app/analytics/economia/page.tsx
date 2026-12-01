@@ -18,7 +18,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { formatCurrency, formatDateTimePtBr } from "@/lib/utils/format-display";
 import { useAuth } from "@/hooks/useAuth";
 import { dashboardApi, EconomyAnalyticsResponse } from "@/lib/api/dashboard";
-import { getCompanyFilterOptions } from "@/lib/utils/tenant";
+import { useCompanyFilterOptions } from "@/hooks/useCompanies";
 import { logError } from "@/lib/utils/error";
 
 interface CategoryEconomy {
@@ -75,7 +75,7 @@ export default function EconomiaPage() {
     },
   );
 
-  const companyOptions = getCompanyFilterOptions();
+  const companyOptions = useCompanyFilterOptions();
   const queryCompanyCode = selectedCompanyId !== "TODAS" ? selectedCompanyId : undefined;
 
   useEffect(() => {
@@ -284,7 +284,7 @@ export default function EconomiaPage() {
       trendEconomia: "Economia efetiva sobre compras negociadas",
       trendEconPct: "vs. orçamento inicial da demanda",
       trendPotencial: "Projeção com equalização total de RFQs",
-      trendNegociacoes: "Fornecedores homologados envolvidos",
+      trendNegociacoes: "Fornecedores cadastrados envolvidos",
     };
   }, [apiData, totals.economiaGerada, suppliersData.length]);
 

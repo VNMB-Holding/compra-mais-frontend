@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { suppliersApi } from "@/features/fornecedores";
+import { suppliersApi, fornecedoresService } from "@/features/fornecedores";
 import { apiClient } from "@/lib/api-client";
 
 describe("Fornecedores Service", () => {
@@ -47,5 +47,27 @@ describe("Fornecedores Service", () => {
 
     expect(getSpy).toHaveBeenCalledWith("/api/suppliers/kpis");
     expect(result).toEqual(mockKpis);
+  });
+
+  it("deve delegar todos os métodos de fornecedoresService", async () => {
+    const getSpy = vi.spyOn(apiClient, "get").mockResolvedValue([] as any);
+    const postSpy = vi.spyOn(apiClient, "post").mockResolvedValue({ id: "1" } as any);
+    const patchSpy = vi.spyOn(apiClient, "patch").mockResolvedValue({ id: "1" } as any);
+    const delSpy = vi.spyOn(apiClient, "delete").mockResolvedValue(undefined as any);
+
+    await fornecedoresService.list("EMP01");
+    await fornecedoresService.getById("s1");
+    await fornecedoresService.getKpis("EMP01");
+    await fornecedoresService.create({ corporateName: "A" });
+    await fornecedoresService.update("s1", { tradeName: "B" });
+    await fornecedoresService.remove("s1");
+    await fornecedoresService.updateStatus("s1", "Active", 90);
+    await fornecedoresService.screen("A", "123");
+    await fornecedoresService.getScreenStatus("job-1");
+
+    expect(getSpy).toHaveBeenCalledTimes(4);
+    expect(postSpy).toHaveBeenCalledTimes(2);
+    expect(patchSpy).toHaveBeenCalledTimes(2);
+    expect(delSpy).toHaveBeenCalledTimes(1);
   });
 });

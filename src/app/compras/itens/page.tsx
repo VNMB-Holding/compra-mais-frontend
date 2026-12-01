@@ -23,7 +23,8 @@ import { formatCurrency } from "@/lib/utils/format-display";
 import { getErrorMessage } from "@/lib/utils/error";
 import { useToast } from "@/contexts/ToastContext";
 import { useAuth } from "@/hooks/useAuth";
-import { isPuraFeUser, getCompanyFilterOptions } from "@/lib/utils/tenant";
+import { isPuraFeUser } from "@/lib/utils/tenant";
+import { useCompanyFilterOptions } from "@/hooks/useCompanies";
 import styles from "./itens.module.css";
 
 const CATEGORY_OPTIONS = [
@@ -42,7 +43,7 @@ export default function ItensCatalogoPage() {
   const { user } = useAuth();
   const isPuraFe = useMemo(() => isPuraFeUser(user), [user]);
   const [selectedCompany, setSelectedCompany] = useState<string>("TODAS");
-  const companyOptions = useMemo(() => getCompanyFilterOptions(user), [user]);
+  const companyOptions = useCompanyFilterOptions(user);
 
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Todas");
@@ -146,11 +147,11 @@ export default function ItensCatalogoPage() {
       setNewSupplierId("");
       setNewNotes("");
       refetch();
-    } catch {
+    } catch (err: any) {
       toast({
         variant: "error",
         title: "Erro ao cadastrar",
-        message: "Não foi possível cadastrar o item. Verifique os dados e tente novamente.",
+        message: getErrorMessage(err) || "Não foi possível cadastrar o item. Verifique os dados e tente novamente.",
       });
     }
   };
@@ -163,12 +164,21 @@ export default function ItensCatalogoPage() {
     },
     {
       header: "Material / Serviço",
-      cell: (item) => (
-        <div className={styles.doubleText}>
-          <strong>{item.description}</strong>
-          {item.notes && <span>{item.notes}</span>}
-        </div>
-      ),
+      cell: (item) => {
+        const isItemPuraFe =
+          item.companyCode === "PURAFE" ||
+          item.purchaseAudits?.some((a) => a.companyCode === "PURAFE");
+
+        return (
+          <div className={styles.doubleText}>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              <strong>{item.description}</strong>
+              {isItemPuraFe && <Badge variant="dark">Pura Fé</Badge>}
+            </div>
+            {item.notes && <span>{item.notes}</span>}
+          </div>
+        );
+      },
     },
     {
       header: "Categoria",
