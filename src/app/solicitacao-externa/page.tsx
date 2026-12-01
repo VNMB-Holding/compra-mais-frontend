@@ -795,14 +795,20 @@ export default function SolicitacaoExternaPage() {
           </button>
           {user ? (
             <div
-              className={styles.userBadge}
-              title={`Conectado como ${user.name || user.email}`}
+              className={styles.userAvatarSmall}
+              title={user.name ? `${user.name} (${user.email})` : user.email}
             >
-              <Icon name="user-check-01" size={14} className={styles.userBadgeIcon} />
-              <span className={styles.userBadgeText}>
-                <span className={styles.userGreeting}>Olá, </span>
-                <strong>{user.name?.split(" ")[0] || "Usuário"}</strong>
-              </span>
+              {user.avatar ? (
+                <img src={user.avatar} alt={user.name || "Usuário"} className={styles.userAvatarImg} />
+              ) : (
+                (user.name || user.email || "U")
+                  .trim()
+                  .split(/\s+/)
+                  .map((w) => w[0])
+                  .join("")
+                  .toUpperCase()
+                  .slice(0, 2)
+              )}
             </div>
           ) : null}
         </div>
