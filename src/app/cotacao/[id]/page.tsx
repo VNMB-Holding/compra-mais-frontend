@@ -379,9 +379,6 @@ export default function CotacaoFornecedorPage() {
         <div className={styles.brandArea}>
           <img src="/images/logo-compra-mais.svg" alt="Compra+" className={styles.logo} />
         </div>
-        <span className={styles.portalSecurityBadge}>
-          <Icon name="shield-tick" size={13} /> Portal Seguro de Cotações
-        </span>
       </header>
 
       <main className={styles.portalMain}>

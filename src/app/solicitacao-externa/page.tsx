@@ -805,9 +805,6 @@ export default function SolicitacaoExternaPage() {
               </span>
             </div>
           ) : null}
-          <span className={styles.securityTag}>
-            <Icon name="shield-tick" size={14} /> Portal Autenticado
-          </span>
         </div>
       </header>
 
