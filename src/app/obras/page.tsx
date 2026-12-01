@@ -5,12 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   Badge,
   Button,
+  Card,
+  CardSkeleton,
   EmptyState,
   ErrorState,
   Icon,
   KpiCard,
   Loading,
-  SearchInput,
   Select,
   Tabs,
 } from "@/components/ui";
@@ -91,9 +92,9 @@ function ObrasPageContent() {
       setError(null);
       const [obrasData, reqsData, compsData, approversData] = await Promise.all([
         obrasApi.list(),
-        obrasApi.listRequests(),
-        adminApi.getCompanies(),
-        adminApi.getApprovers(),
+        obrasApi.listRequests().catch(() => []),
+        adminApi.getCompanies().catch(() => []),
+        adminApi.getApprovers().catch(() => []),
       ]);
       setObras(obrasData || []);
       setRequests(reqsData || []);
@@ -110,17 +111,22 @@ function ObrasPageContent() {
     loadAll();
   }, [loadAll]);
 
-  const companyOptions = useMemo(
-    () => [
-      { label: "Todas as Empresas", value: "TODAS" },
-      ...companies.map((c) => ({ label: `${c.name} (${c.code})`, value: c.code })),
-    ],
+  const realCompanies = useMemo(
+    () => companies.filter((c) => c.code !== "TODAS"),
     [companies],
   );
 
+  const companyOptions = useMemo(
+    () => [
+      { label: "Todas as Empresas", value: "TODAS" },
+      ...realCompanies.map((c) => ({ label: `${c.name} (${c.code})`, value: c.code })),
+    ],
+    [realCompanies],
+  );
+
   const companySelectOptions = useMemo(
-    () => companies.map((c) => ({ label: `${c.name} (${c.code})`, value: c.code })),
-    [companies],
+    () => realCompanies.map((c) => ({ label: `${c.name} (${c.code})`, value: c.code })),
+    [realCompanies],
   );
 
   const approverSelectOptions = useMemo(
@@ -152,7 +158,7 @@ function ObrasPageContent() {
 
   const resetForm = () => {
     setFormName("");
-    setFormCompany(companies[0]?.code || "");
+    setFormCompany(realCompanies[0]?.code || "");
     setFormStatus("EmAndamento");
     setFormAddress("");
     setFormContact("");
@@ -279,13 +285,30 @@ function ObrasPageContent() {
     }
   };
 
-  if (loading) {
-    return <Loading message="Carregando obras..." />;
-  }
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowCreateModal(false);
+        setReviewingReq(null);
+        setRejectingReq(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   if (error) {
     return <ErrorState title="Erro ao carregar obras" message={error} onRetry={loadAll} />;
   }
+
+  const hasActiveFilters =
+    search.trim().length > 0 || statusFilter !== "TODAS" || companyFilter !== "TODAS";
+
+  const clearFilters = () => {
+    setSearch("");
+    setStatusFilter("TODAS");
+    setCompanyFilter("TODAS");
+  };
 
   return (
     <div className={styles.container}>
@@ -302,21 +325,24 @@ function ObrasPageContent() {
       </div>
 
       <div className={styles.kpiGrid}>
-        <KpiCard title="Total de Obras" value={String(obras.length)} icon="layers-three-01" />
+        <KpiCard title="Total de Obras" value={String(obras.length)} icon="building-05" loading={loading} />
         <KpiCard
           title="Em Andamento"
           value={String(obras.filter((o) => o.status === "EmAndamento").length)}
           icon="check-circle"
+          loading={loading}
         />
         <KpiCard
           title="Em Planejamento"
           value={String(obras.filter((o) => o.status === "Planejamento").length)}
           icon="clock"
+          loading={loading}
         />
         <KpiCard
           title="Solicitações Pendentes"
           value={String(pendingRequestsCount)}
           icon="bell-01"
+          loading={loading}
         />
       </div>
 
@@ -324,47 +350,73 @@ function ObrasPageContent() {
         activeTab={activeTab}
         onChange={setActiveTab}
         tabs={[
-          { id: "obras", label: `Obras (${obras.length})` },
+          { id: "obras", label: "Obras", count: obras.length },
           {
             id: "pendentes",
-            label: `Solicitações de Criação${pendingRequestsCount > 0 ? ` (${pendingRequestsCount})` : ""}`,
+            label: "Solicitações de Criação",
+            count: pendingRequestsCount > 0 ? pendingRequestsCount : undefined,
           },
         ]}
       />
 
       {activeTab === "obras" ? (
-        <>
-          <div className={styles.toolbar}>
-            <div className={styles.searchWrap}>
-              <SearchInput
+        <Card noPadding className={styles.mainListCard}>
+          <div className={styles.tableToolbar}>
+            <div className={styles.searchBox}>
+              <Icon name="search-md" size={16} />
+              <input
+                type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar por nome, código, gestor ou endereço..."
               />
             </div>
-            <div className={styles.filterSelect}>
-              <Select
-                options={[
-                  { label: "Todos os Status", value: "TODAS" },
-                  { label: "Planejamento", value: "Planejamento" },
-                  { label: "Em Andamento", value: "EmAndamento" },
-                  { label: "Pausada", value: "Pausada" },
-                  { label: "Concluída", value: "Concluida" },
-                ]}
-                value={statusFilter}
-                onChange={setStatusFilter}
-              />
-            </div>
-            <div className={styles.filterSelect}>
-              <Select options={companyOptions} value={companyFilter} onChange={setCompanyFilter} />
+            <div className={styles.filtersGroup}>
+              <div className={styles.filterSelect}>
+                <Select
+                  icon="filter-lines"
+                  options={[
+                    { label: "Todos os Status", value: "TODAS" },
+                    { label: "Planejamento", value: "Planejamento" },
+                    { label: "Em Andamento", value: "EmAndamento" },
+                    { label: "Pausada", value: "Pausada" },
+                    { label: "Concluída", value: "Concluida" },
+                  ]}
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                />
+              </div>
+              <div className={styles.filterSelect}>
+                <Select
+                  icon="building-07"
+                  options={companyOptions}
+                  value={companyFilter}
+                  onChange={setCompanyFilter}
+                />
+              </div>
             </div>
           </div>
 
-          {filteredObras.length === 0 ? (
+          {loading ? (
+            <div className={styles.grid}>
+              <CardSkeleton />
+              <CardSkeleton />
+              <CardSkeleton />
+            </div>
+          ) : filteredObras.length === 0 ? (
             <EmptyState
+              illustration={hasActiveFilters ? "no-search" : "box-empty"}
               title="Nenhuma obra encontrada"
-              description="Crie uma nova obra ou ajuste os filtros para visualizar."
-              action={{ label: "Nova Obra", onClick: openCreateModal }}
+              description={
+                hasActiveFilters
+                  ? "Nenhuma obra corresponde aos filtros aplicados."
+                  : "Crie uma nova obra para organizar solicitações, entregas e aprovadores."
+              }
+              action={
+                hasActiveFilters
+                  ? { label: "Limpar Filtros", onClick: clearFilters }
+                  : { label: "Nova Obra", onClick: openCreateModal }
+              }
             />
           ) : (
             <div className={styles.grid}>
@@ -415,11 +467,12 @@ function ObrasPageContent() {
               })}
             </div>
           )}
-        </>
+        </Card>
       ) : (
         <div className={styles.requestsList}>
           {requests.length === 0 ? (
             <EmptyState
+              illustration="all-done"
               title="Nenhuma solicitação de criação de obra"
               description="Quando alguém pedir uma nova obra pela solicitação externa, ela aparecerá aqui para sua aprovação."
             />
@@ -487,7 +540,15 @@ function ObrasPageContent() {
       )}
 
       {(showCreateModal || reviewingReq) && (
-        <div className={styles.modalBackdrop}>
+        <div
+          className={styles.modalBackdrop}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setShowCreateModal(false);
+              setReviewingReq(null);
+            }
+          }}
+        >
           <form
             className={styles.modal}
             onSubmit={reviewingReq ? handleApproveRequest : handleCreateObra}
@@ -661,7 +722,14 @@ function ObrasPageContent() {
       )}
 
       {rejectingReq && (
-        <div className={styles.modalBackdrop}>
+        <div
+          className={styles.modalBackdrop}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setRejectingReq(null);
+            }
+          }}
+        >
           <form className={styles.modal} style={{ maxWidth: 480 }} onSubmit={handleRejectRequest}>
             <div className={styles.modalHeader}>
               <h3>Recusar Solicitação {rejectingReq.code}</h3>

@@ -18,6 +18,11 @@ import ObraApprovalRulesEditor from "@/components/obras/ObraApprovalRulesEditor"
 import { adminApi, ApproverOption } from "@/lib/api/admin";
 import { Obra, ObraApprovalRule, ObraStatus, obrasApi } from "@/lib/api/obras";
 import { useToast } from "@/contexts/ToastContext";
+import {
+  PURCHASE_REQUEST_STATUS_MAP,
+  getStatusBadgeVariant,
+  mapRfqStatus,
+} from "@/lib/constants/status";
 import { getErrorMessage } from "@/lib/utils/error";
 import styles from "./obra-detail.module.css";
 
@@ -63,7 +68,7 @@ export default function ObraDetailPage() {
       setError(null);
       const [obraData, approversData] = await Promise.all([
         obrasApi.getById(id),
-        adminApi.getApprovers(),
+        adminApi.getApprovers().catch(() => []),
       ]);
       setObra(obraData);
       setApprovers(approversData || []);
@@ -181,8 +186,8 @@ export default function ObraDetailPage() {
         onChange={setActiveTab}
         tabs={[
           { id: "geral", label: "Visão Geral" },
-          { id: "solicitacoes", label: `Solicitações (${obra.purchaseRequests?.length || 0})` },
-          { id: "cotacoes", label: `Cotações (${rfqs.length})` },
+          { id: "solicitacoes", label: "Solicitações", count: obra.purchaseRequests?.length || 0 },
+          { id: "cotacoes", label: "Cotações", count: rfqs.length },
           { id: "config", label: "Editar & Aprovadores" },
         ]}
       />
@@ -227,29 +232,33 @@ export default function ObraDetailPage() {
         <div className={styles.list}>
           {!obra.purchaseRequests || obra.purchaseRequests.length === 0 ? (
             <EmptyState
+              illustration="orders-empty"
               title="Nenhuma solicitação vinculada"
               description="As solicitações de compra abertas para esta obra aparecerão aqui."
             />
           ) : (
-            obra.purchaseRequests.map((pr: any) => (
-              <div
-                key={pr.id}
-                className={styles.rowCard}
-                onClick={() => router.push(`/compras/solicitacoes/${pr.id}`)}
-              >
-                <div>
-                  <span className={styles.code}>{pr.code}</span>{" "}
-                  <strong style={{ marginLeft: 8 }}>{pr.description}</strong>
-                  <div style={{ fontSize: 12.5, color: "#64748b", marginTop: 4 }}>
-                    Solicitante: {pr.requesterName || pr.corporateRequester || "—"} • {pr.items?.length || 0} item(ns)
+            obra.purchaseRequests.map((pr: any) => {
+              const statusLabel = PURCHASE_REQUEST_STATUS_MAP[pr.status] || pr.status;
+              return (
+                <div
+                  key={pr.id}
+                  className={styles.rowCard}
+                  onClick={() => router.push(`/compras/solicitacoes/${pr.id}`)}
+                >
+                  <div>
+                    <span className={styles.code}>{pr.code}</span>{" "}
+                    <strong style={{ marginLeft: 8 }}>{pr.description}</strong>
+                    <div style={{ fontSize: 12.5, color: "#64748b", marginTop: 4 }}>
+                      Solicitante: {pr.requesterName || pr.corporateRequester || "—"} • {pr.items?.length || 0} item(ns)
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    <strong>{formatCurrency(pr.estimatedBudget)}</strong>
+                    <Badge variant={getStatusBadgeVariant(pr.status)}>{statusLabel}</Badge>
                   </div>
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <strong>{formatCurrency(pr.estimatedBudget)}</strong>
-                  <Badge variant="gray">{pr.status}</Badge>
-                </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       )}
@@ -258,26 +267,30 @@ export default function ObraDetailPage() {
         <div className={styles.list}>
           {rfqs.length === 0 ? (
             <EmptyState
+              illustration="box-empty"
               title="Nenhuma cotação vinculada"
               description="Quando as solicitações desta obra virarem cotações (RFQs), elas aparecerão aqui."
             />
           ) : (
-            rfqs.map((rfq: any) => (
-              <div
-                key={rfq.id}
-                className={styles.rowCard}
-                onClick={() => router.push(`/compras/rfqs/${rfq.id}`)}
-              >
-                <div>
-                  <span className={styles.code}>{rfq.code}</span>{" "}
-                  <strong style={{ marginLeft: 8 }}>{rfq.title}</strong>
-                  <div style={{ fontSize: 12.5, color: "#64748b", marginTop: 4 }}>
-                    Origem: {rfq.requestCode}
+            rfqs.map((rfq: any) => {
+              const rfqStatusLabel = mapRfqStatus(rfq);
+              return (
+                <div
+                  key={rfq.id}
+                  className={styles.rowCard}
+                  onClick={() => router.push(`/compras/rfqs/${rfq.id}`)}
+                >
+                  <div>
+                    <span className={styles.code}>{rfq.code}</span>{" "}
+                    <strong style={{ marginLeft: 8 }}>{rfq.title}</strong>
+                    <div style={{ fontSize: 12.5, color: "#64748b", marginTop: 4 }}>
+                      Origem: {rfq.requestCode}
+                    </div>
                   </div>
+                  <Badge variant={getStatusBadgeVariant(rfqStatusLabel)}>{rfqStatusLabel}</Badge>
                 </div>
-                <Badge variant="primary">{rfq.status}</Badge>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       )}

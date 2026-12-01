@@ -6,7 +6,6 @@ import { COMPANY_BRANCHES } from "@/lib/constants/companies";
 import { obrasApi } from "@/lib/api/obras";
 import { useToast } from "@/contexts/ToastContext";
 import { getErrorMessage } from "@/lib/utils/error";
-import { maskPhone } from "@/lib/utils/masks";
 import styles from "./solicitacao-externa.module.css";
 
 interface SolicitarNovaObraTabProps {
@@ -29,10 +28,6 @@ export default function SolicitarNovaObraTab({
   const [expectedStartDate, setExpectedStartDate] = useState("");
   const [justification, setJustification] = useState("");
 
-  const [requesterName, setRequesterName] = useState(user?.name || "");
-  const [requesterEmail, setRequesterEmail] = useState(user?.email || "");
-  const [requesterPhone, setRequesterPhone] = useState(user?.phone ? maskPhone(user.phone) : "");
-
   const [submitting, setSubmitting] = useState(false);
   const [createdCode, setCreatedCode] = useState<string | null>(null);
 
@@ -51,14 +46,12 @@ export default function SolicitarNovaObraTab({
       });
       return;
     }
-    if (!requesterName.trim() || !requesterEmail.trim()) {
-      toast({
-        variant: "warning",
-        title: "Identificação obrigatória",
-        message: "Informe seu nome e e-mail para receber o retorno da aprovação.",
-      });
-      return;
-    }
+
+    const resolvedRequesterName =
+      user?.name?.trim() || suggestedManagerName.trim() || "Solicitante Externo";
+    const resolvedRequesterEmail =
+      user?.email?.trim() || suggestedManagerEmail.trim() || "externo@compra-mais.com.br";
+    const resolvedRequesterPhone = user?.phone?.trim() || undefined;
 
     try {
       setSubmitting(true);
@@ -71,9 +64,9 @@ export default function SolicitarNovaObraTab({
         suggestedManagerEmail: suggestedManagerEmail.trim() || undefined,
         expectedStartDate: expectedStartDate || undefined,
         justification: justification.trim() || undefined,
-        requesterName: requesterName.trim(),
-        requesterEmail: requesterEmail.trim(),
-        requesterPhone: requesterPhone.trim() || undefined,
+        requesterName: resolvedRequesterName,
+        requesterEmail: resolvedRequesterEmail,
+        requesterPhone: resolvedRequesterPhone,
       });
       setCreatedCode(res.code);
       toast({
@@ -127,9 +120,9 @@ export default function SolicitarNovaObraTab({
       <div className={styles.sectionCard}>
         <div className={styles.sectionHeader}>
           <div className={styles.sectionIcon}>
-            <Icon name="layers-three-01" size={18} />
+            <Icon name="building-05" size={18} />
           </div>
-          <h2>1. Dados da Nova Obra</h2>
+          <h2>Dados da Nova Obra</h2>
         </div>
 
         <div className={styles.formGrid}>
@@ -224,56 +217,6 @@ export default function SolicitarNovaObraTab({
               placeholder="Informe detalhes importantes sobre a obra ou prazo..."
               value={justification}
               onChange={(e) => setJustification(e.target.value)}
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className={styles.sectionCard}>
-        <div className={styles.sectionHeader}>
-          <div className={styles.sectionIcon}>
-            <Icon name="user-01" size={18} />
-          </div>
-          <h2>2. Seus Dados para Retorno</h2>
-        </div>
-
-        <div className={styles.formGrid}>
-          <div className={styles.formGroup}>
-            <label>
-              Seu Nome <span className={styles.requiredAsterisk}>*</span>
-            </label>
-            <input
-              type="text"
-              required
-              className={styles.inputField}
-              placeholder="Nome completo"
-              value={requesterName}
-              onChange={(e) => setRequesterName(e.target.value)}
-            />
-          </div>
-
-          <div className={styles.formGroup}>
-            <label>
-              Seu E-mail <span className={styles.requiredAsterisk}>*</span>
-            </label>
-            <input
-              type="email"
-              required
-              className={styles.inputField}
-              placeholder="seu.email@empresa.com.br"
-              value={requesterEmail}
-              onChange={(e) => setRequesterEmail(e.target.value)}
-            />
-          </div>
-
-          <div className={styles.formGroup}>
-            <label>WhatsApp para Contato</label>
-            <input
-              type="text"
-              className={styles.inputField}
-              placeholder="(67) 99999-9999"
-              value={requesterPhone}
-              onChange={(e) => setRequesterPhone(maskPhone(e.target.value))}
             />
           </div>
         </div>

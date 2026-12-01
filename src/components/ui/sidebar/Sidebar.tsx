@@ -44,7 +44,7 @@ export default function Sidebar({
           href="/obras"
           className={`${styles.navItem} ${isActive("/obras") ? styles.active : ""}`}
         >
-          <Icon name="layers-three-01" />
+          <Icon name="building-05" />
           <span className={styles.navText}>Obras</span>
         </Link>
       </div>
@@ -66,7 +66,7 @@ export default function Sidebar({
           href="/obras"
           className={`${styles.navItem} ${isActive("/obras") ? styles.active : ""}`}
         >
-          <Icon name="layers-three-01" />
+          <Icon name="building-05" />
           <span className={styles.navText}>Obras</span>
         </Link>
         <Link
