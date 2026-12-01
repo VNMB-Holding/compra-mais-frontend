@@ -113,7 +113,7 @@ export interface CreateObraRequestPayload {
   requesterPhone?: string;
 }
 
-export interface ApproveObraRequestPayload extends Partial<CreateObraPayload> {}
+export type ApproveObraRequestPayload = Partial<CreateObraPayload>;
 
 export const obrasApi = {
   list(params?: { companyCode?: string; status?: string; search?: string; managerId?: string }) {

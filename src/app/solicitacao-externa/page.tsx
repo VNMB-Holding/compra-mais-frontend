@@ -627,6 +627,21 @@ export default function SolicitacaoExternaPage() {
     ]);
   };
 
+  useEffect(() => {
+    let active = true;
+    obrasApi
+      .listPublic(empresaCode || undefined)
+      .then((data) => {
+        if (active) setObrasList(data || []);
+      })
+      .catch(() => {
+        if (active) setObrasList([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [empresaCode]);
+
   if (protocoloGerado) {
     return (
       <div className={styles.container}>
@@ -748,21 +763,6 @@ export default function SolicitacaoExternaPage() {
       </div>
     );
   }
-
-  useEffect(() => {
-    let active = true;
-    obrasApi
-      .listPublic(empresaCode || undefined)
-      .then((data) => {
-        if (active) setObrasList(data || []);
-      })
-      .catch(() => {
-        if (active) setObrasList([]);
-      });
-    return () => {
-      active = false;
-    };
-  }, [empresaCode]);
 
   const selectedObra = obrasList.find((o) => o.id === obraId);
   const obraOptions = obrasList.map((o) => ({
