@@ -6,6 +6,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   Icon,
@@ -50,6 +51,8 @@ export default function ObraDetailPage() {
 
   // Edição
   const [saving, setSaving] = useState(false);
+  const [confirmDeactivate, setConfirmDeactivate] = useState(false);
+  const [deactivating, setDeactivating] = useState(false);
   const [name, setName] = useState("");
   const [status, setStatus] = useState<ObraStatus>("EmAndamento");
   const [address, setAddress] = useState("");
@@ -135,6 +138,29 @@ export default function ObraDetailPage() {
     }
   };
 
+  const handleDeactivate = async () => {
+    if (!obra) return;
+    try {
+      setDeactivating(true);
+      await obrasApi.remove(obra.id);
+      toast({
+        variant: "success",
+        title: "Obra desativada",
+        message: `${obra.name} foi desativada com sucesso.`,
+      });
+      router.push("/obras");
+    } catch (err) {
+      toast({
+        variant: "error",
+        title: "Erro ao desativar obra",
+        message: getErrorMessage(err),
+      });
+    } finally {
+      setDeactivating(false);
+      setConfirmDeactivate(false);
+    }
+  };
+
   if (loading) return <Loading message="Carregando detalhes da obra..." />;
   if (error || !obra) {
     return <ErrorState title="Erro ao carregar obra" message={error || "Obra não encontrada."} onRetry={loadData} />;
@@ -163,6 +189,9 @@ export default function ObraDetailPage() {
               <Icon name="plus" size={16} /> Nova Solicitação para esta Obra
             </Button>
           )}
+          <Button variant="danger" onClick={() => setConfirmDeactivate(true)}>
+            <Icon name="trash-01" size={16} /> Desativar Obra
+          </Button>
         </div>
       </div>
 
@@ -398,6 +427,17 @@ export default function ObraDetailPage() {
           </form>
         </Card>
       )}
+      <ConfirmDialog
+        open={confirmDeactivate}
+        title={`Desativar obra ${obra.code}?`}
+        message="A obra será desativada e removida da listagem ativa e do formulário de solicitação externa. O histórico de solicitações já vinculadas será preservado."
+        confirmLabel={deactivating ? "Desativando..." : "Desativar Obra"}
+        cancelLabel="Cancelar"
+        variant="danger"
+        loading={deactivating}
+        onConfirm={handleDeactivate}
+        onCancel={() => setConfirmDeactivate(false)}
+      />
     </div>
   );
 }
