@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useRef, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import styles from "./solicitacao-externa.module.css";
 import { Icon, Select, Tabs, MarketplaceLogo } from "@/components/ui";
 import { useToast } from "@/contexts/ToastContext";
@@ -145,9 +146,36 @@ const UNIDADE_MEDIDA_OPTIONS = [
 ];
 
 export default function SolicitacaoExternaPage() {
+  const router = useRouter();
   const { toast } = useToast();
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, logout, isLoading: authLoading } = useAuth();
   const { startTour, resetTour } = useTour();
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setUserMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [userMenuOpen]);
+
+  const handleLogout = () => {
+    setUserMenuOpen(false);
+    logout();
+    router.push("/login");
+  };
 
   const [solicitanteNome, setSolicitanteNome] = useState("");
   const [solicitanteWhats, setSolicitanteWhats] = useState("");
@@ -794,20 +822,66 @@ export default function SolicitacaoExternaPage() {
             <Icon name="help-circle" size={16} />
           </button>
           {user ? (
-            <div
-              className={styles.userAvatarSmall}
-              title={user.name ? `${user.name} (${user.email})` : user.email}
-            >
-              {user.avatar ? (
-                <img src={user.avatar} alt={user.name || "Usuário"} className={styles.userAvatarImg} />
-              ) : (
-                (user.name || user.email || "U")
-                  .trim()
-                  .split(/\s+/)
-                  .map((w) => w[0])
-                  .join("")
-                  .toUpperCase()
-                  .slice(0, 2)
+            <div className={styles.userMenuWrapper} ref={userMenuRef}>
+              <button
+                type="button"
+                className={styles.userAvatarSmall}
+                onClick={() => setUserMenuOpen((prev) => !prev)}
+                title={user.name || user.email || "Conta"}
+                aria-expanded={userMenuOpen}
+                aria-haspopup="menu"
+              >
+                {user.avatar ? (
+                  <img
+                    src={user.avatar}
+                    alt={user.name || "Usuário"}
+                    className={styles.userAvatarImg}
+                  />
+                ) : (
+                  (user.name || user.email || "U")
+                    .trim()
+                    .split(/\s+/)
+                    .map((w) => w[0])
+                    .join("")
+                    .toUpperCase()
+                    .slice(0, 2)
+                )}
+              </button>
+
+              {userMenuOpen && (
+                <div className={styles.userDropdown} role="menu">
+                  <div className={styles.dropdownUserHeader}>
+                    <div className={styles.userAvatarLarge}>
+                      {user.avatar ? (
+                        <img
+                          src={user.avatar}
+                          alt={user.name || "Usuário"}
+                          className={styles.userAvatarImg}
+                        />
+                      ) : (
+                        (user.name || user.email || "U")
+                          .trim()
+                          .split(/\s+/)
+                          .map((w) => w[0])
+                          .join("")
+                          .toUpperCase()
+                          .slice(0, 2)
+                      )}
+                    </div>
+                    <div className={styles.dropdownUserInfo}>
+                      <strong>{user.name || "Usuário"}</strong>
+                      {user.email && <p>{user.email}</p>}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={`${styles.dropdownItem} ${styles.logoutItem}`}
+                    onClick={handleLogout}
+                  >
+                    <Icon name="log-out-01" size={16} /> Sair
+                  </button>
+                </div>
               )}
             </div>
           ) : null}
