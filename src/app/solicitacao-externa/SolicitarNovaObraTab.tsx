@@ -11,11 +11,15 @@ import styles from "./solicitacao-externa.module.css";
 interface SolicitarNovaObraTabProps {
   user?: any;
   onBackToPurchaseRequest: () => void;
+  onObraRequested?: () => void;
+  onViewMyRequests?: () => void;
 }
 
 export default function SolicitarNovaObraTab({
   user,
   onBackToPurchaseRequest,
+  onObraRequested,
+  onViewMyRequests,
 }: SolicitarNovaObraTabProps) {
   const { toast } = useToast();
 
@@ -69,6 +73,7 @@ export default function SolicitarNovaObraTab({
         requesterPhone: resolvedRequesterPhone,
       });
       setCreatedCode(res.code);
+      onObraRequested?.();
       toast({
         variant: "success",
         title: "Solicitação de obra enviada!",
@@ -98,6 +103,21 @@ export default function SolicitarNovaObraTab({
           Aguarde a aprovação da compradora para iniciar as solicitações de compra nesta obra.
         </p>
         <div className={styles.successActions}>
+          {onViewMyRequests && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setCreatedCode(null);
+                setSuggestedName("");
+                setDeliveryAddress("");
+                setJustification("");
+                onViewMyRequests();
+              }}
+            >
+              Acompanhar em Minhas Solicitações
+            </Button>
+          )}
           <Button
             type="button"
             onClick={() => {
@@ -108,7 +128,7 @@ export default function SolicitarNovaObraTab({
               onBackToPurchaseRequest();
             }}
           >
-            Voltar para Nova Solicitação
+            Ir para Solicitar Nova Compra
           </Button>
         </div>
       </div>

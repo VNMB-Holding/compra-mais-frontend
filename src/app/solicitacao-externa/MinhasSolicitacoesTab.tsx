@@ -11,6 +11,7 @@ import {
 } from "@/components/ui";
 import { extractItemReferenceUrlsFromNotes } from "@/lib/utils/item-description";
 import { User } from "@/types/auth";
+import { ObraCreationRequest } from "@/lib/api/obras";
 
 import { usePurchaseRequests, usePurchaseRequest } from "@/hooks/useQueries";
 import {
@@ -24,6 +25,8 @@ import styles from "./MinhasSolicitacoesTab.module.css";
 
 interface MinhasSolicitacoesTabProps {
   user: User | null;
+  obraRequests?: ObraCreationRequest[];
+  isLoadingObras?: boolean;
   onNewRequestClick: () => void;
   initialSelectedProtocol?: string | null;
   onClearInitialProtocol?: () => void;
@@ -41,6 +44,8 @@ const STATUS_OPTIONS = [
 
 export default function MinhasSolicitacoesTab({
   user,
+  obraRequests = [],
+  isLoadingObras = false,
   onNewRequestClick,
   initialSelectedProtocol,
   onClearInitialProtocol,
@@ -51,6 +56,7 @@ export default function MinhasSolicitacoesTab({
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
+  const [selectedObraRequest, setSelectedObraRequest] = useState<ObraCreationRequest | null>(null);
 
   const { data: selectedRequestDetail, isLoading: isLoadingDetail } = usePurchaseRequest(
     selectedRequestId || "",
@@ -124,6 +130,42 @@ export default function MinhasSolicitacoesTab({
     });
   }, [userRequests, statusFilter, search]);
 
+  const filteredObraRequests = useMemo(() => {
+    return obraRequests.filter((req) => {
+      if (statusFilter !== "ALL") {
+        const mappedStatus =
+          req.status === "Pending"
+            ? "AwaitingApproval"
+            : req.status === "Approved"
+              ? "Approved"
+              : "Rejected";
+        if (mappedStatus !== statusFilter) return false;
+      }
+
+      if (search.trim()) {
+        const q = search.trim().toLowerCase();
+        const matches =
+          (req.code || "").toLowerCase().includes(q) ||
+          (req.suggestedName || "").toLowerCase().includes(q) ||
+          (req.companyCode || "").toLowerCase().includes(q) ||
+          (req.deliveryAddress || "").toLowerCase().includes(q) ||
+          (req.justification || "").toLowerCase().includes(q);
+        if (!matches) return false;
+      }
+
+      return true;
+    });
+  }, [obraRequests, statusFilter, search]);
+
+  const OBRA_REQ_STATUS: Record<
+    string,
+    { label: string; variant: "warning" | "success" | "danger" }
+  > = {
+    Pending: { label: "Aguardando aprovação", variant: "warning" },
+    Approved: { label: "Obra aprovada", variant: "success" },
+    Rejected: { label: "Rejeitada", variant: "danger" },
+  };
+
   const handleCopyCode = (e: React.MouseEvent, code: string) => {
     e.stopPropagation();
     navigator.clipboard.writeText(code);
@@ -182,7 +224,7 @@ export default function MinhasSolicitacoesTab({
         </div>
       </div>
 
-      {isLoading ? (
+      {isLoading && isLoadingObras ? (
         <div className={styles.requestsGrid}>
           {[1, 2, 3].map((n) => (
             <div key={n} className={styles.skeletonCard}>
@@ -192,7 +234,7 @@ export default function MinhasSolicitacoesTab({
             </div>
           ))}
         </div>
-      ) : filteredRequests.length === 0 ? (
+      ) : filteredRequests.length === 0 && filteredObraRequests.length === 0 ? (
         <EmptyState
           illustration={search || statusFilter !== "ALL" ? "no-search" : "orders-empty"}
           title={
@@ -203,16 +245,76 @@ export default function MinhasSolicitacoesTab({
           description={
             search || statusFilter !== "ALL"
               ? "Tente ajustar seus termos de pesquisa ou remover os filtros."
-              : "Envie sua primeira necessidade de compra para cotação e aprovação corporativa."
+              : "Envie sua primeira necessidade de compra ou solicitação de obra para aprovação."
           }
           action={{
-            label: "Criar Nova Solicitação",
+            label: "Solicitar Nova Compra",
             icon: "plus",
             onClick: onNewRequestClick,
           }}
         />
       ) : (
         <div className={styles.requestsGrid}>
+          {filteredObraRequests.map((req) => {
+            const st = OBRA_REQ_STATUS[req.status] || OBRA_REQ_STATUS.Pending;
+            const dateStr = req.createdAt
+              ? new Date(req.createdAt).toLocaleDateString("pt-BR", {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                })
+              : "—";
+            return (
+              <div
+                key={`obra-${req.id}`}
+                className={styles.requestCard}
+                onClick={() => setSelectedObraRequest(req)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") setSelectedObraRequest(req);
+                }}
+              >
+                <div className={styles.cardHeader}>
+                  <div className={styles.cardHeaderLeft}>
+                    <span
+                      className={styles.protocolBadge}
+                      title="Clique para copiar o protocolo"
+                      onClick={(e) => handleCopyCode(e, req.code)}
+                    >
+                      {req.code}
+                    </span>
+                    <Badge variant="primary">
+                      <Icon name="building-05" size={12} /> Nova Obra
+                    </Badge>
+                    <span className={styles.cardDate}>
+                      <Icon name="calendar" size={14} /> {dateStr}
+                    </span>
+                  </div>
+                  <Badge variant={st.variant}>{st.label}</Badge>
+                </div>
+
+                <h3 className={styles.cardTitle}>{req.suggestedName}</h3>
+
+                <div className={styles.cardMetaGrid}>
+                  <div className={styles.metaItem}>
+                    <span className={styles.metaLabel}>Empresa:</span>
+                    <span className={styles.metaValue}>{req.companyCode}</span>
+                  </div>
+                  <div className={styles.metaItem}>
+                    <span className={styles.metaLabel}>Gestor:</span>
+                    <span className={styles.metaValue}>
+                      {req.suggestedManagerName || req.suggestedManagerEmail || "Não informado"}
+                    </span>
+                  </div>
+                  <div className={styles.metaItem} style={{ gridColumn: "1 / -1" }}>
+                    <span className={styles.metaLabel}>Endereço:</span>
+                    <span className={styles.metaValue}>{req.deliveryAddress}</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
           {filteredRequests.map((pr) => {
             const displayCode = pr.code || pr.corporateCode || `#${pr.id.slice(0, 8)}`;
             const statusLabel = STATUS_MAP[pr.status] || pr.status;
@@ -644,7 +746,14 @@ export default function MinhasSolicitacoesTab({
                       </div>
                       <div className={styles.verticalStepHeader}>
                         <span className={styles.verticalStepTitle}>
-                          {hist.action || `Ação: ${hist.status || "Análise"}`}
+                          {hist.action ||
+                            (hist.status === "Approved"
+                              ? "Solicitação Aprovada"
+                              : hist.status === "Rejected"
+                                ? "Solicitação Rejeitada"
+                                : hist.status === "Pending"
+                                  ? "Aguardando Aprovação"
+                                  : STATUS_MAP[hist.status || ""] || hist.status || "Em Análise")}
                         </span>
                         <span className={styles.verticalStepDate}>
                           {new Date(hist.actionDate).toLocaleDateString("pt-BR")}
@@ -658,6 +767,63 @@ export default function MinhasSolicitacoesTab({
                 </div>
               </div>
             )}
+          </div>
+        </QuickDetailDrawer>
+      )}
+
+      {selectedObraRequest && (
+        <QuickDetailDrawer
+          open={Boolean(selectedObraRequest)}
+          onClose={() => setSelectedObraRequest(null)}
+          title={selectedObraRequest.suggestedName}
+          subtitle={`Solicitação de Nova Obra • ${selectedObraRequest.code}`}
+          badge={
+            <Badge
+              variant={(OBRA_REQ_STATUS[selectedObraRequest.status] || OBRA_REQ_STATUS.Pending).variant}
+            >
+              {(OBRA_REQ_STATUS[selectedObraRequest.status] || OBRA_REQ_STATUS.Pending).label}
+            </Badge>
+          }
+        >
+          <div className={styles.drawerContent}>
+            <div className={styles.drawerSection}>
+              <h4>Dados da Obra Solicitada</h4>
+              <p>
+                <strong>Empresa / Filial:</strong> {selectedObraRequest.companyCode}
+              </p>
+              <p>
+                <strong>Endereço do Canteiro:</strong> {selectedObraRequest.deliveryAddress}
+              </p>
+              {selectedObraRequest.deliveryContact && (
+                <p>
+                  <strong>Contato no Local:</strong> {selectedObraRequest.deliveryContact}
+                </p>
+              )}
+              {(selectedObraRequest.suggestedManagerName ||
+                selectedObraRequest.suggestedManagerEmail) && (
+                <p>
+                  <strong>Gestor Indicado:</strong>{" "}
+                  {selectedObraRequest.suggestedManagerName ||
+                    selectedObraRequest.suggestedManagerEmail}
+                </p>
+              )}
+              {selectedObraRequest.justification && (
+                <p>
+                  <strong>Justificativa / Observação:</strong> {selectedObraRequest.justification}
+                </p>
+              )}
+              {selectedObraRequest.status === "Approved" && selectedObraRequest.obra && (
+                <p style={{ color: "#059669", fontWeight: 600 }}>
+                  Obra cadastrada como {selectedObraRequest.obra.code} (
+                  {selectedObraRequest.obra.name}) e já disponível para compras.
+                </p>
+              )}
+              {selectedObraRequest.status === "Rejected" && selectedObraRequest.rejectionReason && (
+                <p style={{ color: "#dc2626" }}>
+                  <strong>Motivo da recusa:</strong> {selectedObraRequest.rejectionReason}
+                </p>
+              )}
+            </div>
           </div>
         </QuickDetailDrawer>
       )}

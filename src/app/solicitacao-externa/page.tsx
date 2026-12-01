@@ -18,7 +18,7 @@ import { COMPANY_BRANCHES, findCompanyBranch } from "@/lib/constants/companies";
 import { isPuraFeUser } from "@/lib/utils/tenant";
 import MinhasSolicitacoesTab from "./MinhasSolicitacoesTab";
 import SolicitarNovaObraTab from "./SolicitarNovaObraTab";
-import { obrasApi, Obra } from "@/lib/api/obras";
+import { obrasApi, Obra, ObraCreationRequest } from "@/lib/api/obras";
 
 interface ItemDemanda {
   id: number;
@@ -205,28 +205,63 @@ export default function SolicitacaoExternaPage() {
   const [selectedProtocolToView, setSelectedProtocolToView] = useState<string | null>(null);
 
   const { data: allRequests = [] } = usePurchaseRequests();
+  const [myObraRequests, setMyObraRequests] = useState<ObraCreationRequest[]>([]);
+  const [loadingObraRequests, setLoadingObraRequests] = useState(false);
+
+  const loadMyObraRequests = useCallback(async () => {
+    const email = user?.email?.trim();
+    if (!email) {
+      setMyObraRequests([]);
+      return;
+    }
+    try {
+      setLoadingObraRequests(true);
+      const data = await obrasApi.listPublicRequests(email);
+      setMyObraRequests(data || []);
+    } catch {
+      setMyObraRequests([]);
+    } finally {
+      setLoadingObraRequests(false);
+    }
+  }, [user?.email]);
+
+  useEffect(() => {
+    loadMyObraRequests();
+  }, [loadMyObraRequests]);
 
   const myRequestsCount = useMemo(() => {
-    if (!allRequests || !user) return 0;
-    const normalizedUserEmail = user.email?.trim().toLowerCase();
-    const normalizedUserName = user.name?.trim().toLowerCase();
+    const prCount =
+      !allRequests || !user
+        ? 0
+        : (() => {
+            const normalizedUserEmail = user.email?.trim().toLowerCase();
+            const normalizedUserName = user.name?.trim().toLowerCase();
 
-    return allRequests.filter((pr) => {
-      if (pr.requesterId && pr.requesterId === user.id) return true;
-      if (normalizedUserEmail && pr.requesterEmail?.trim().toLowerCase() === normalizedUserEmail) {
-        return true;
-      }
-      if (normalizedUserName && pr.requesterName?.trim().toLowerCase() === normalizedUserName) {
-        return true;
-      }
-      if (pr.corporateRequester) {
-        const lowerCorp = pr.corporateRequester.toLowerCase();
-        if (normalizedUserEmail && lowerCorp.includes(normalizedUserEmail)) return true;
-        if (normalizedUserName && lowerCorp.includes(normalizedUserName)) return true;
-      }
-      return false;
-    }).length;
-  }, [allRequests, user]);
+            return allRequests.filter((pr) => {
+              if (pr.requesterId && pr.requesterId === user.id) return true;
+              if (
+                normalizedUserEmail &&
+                pr.requesterEmail?.trim().toLowerCase() === normalizedUserEmail
+              ) {
+                return true;
+              }
+              if (
+                normalizedUserName &&
+                pr.requesterName?.trim().toLowerCase() === normalizedUserName
+              ) {
+                return true;
+              }
+              if (pr.corporateRequester) {
+                const lowerCorp = pr.corporateRequester.toLowerCase();
+                if (normalizedUserEmail && lowerCorp.includes(normalizedUserEmail)) return true;
+                if (normalizedUserName && lowerCorp.includes(normalizedUserName)) return true;
+              }
+              return false;
+            }).length;
+          })();
+
+    return prCount + myObraRequests.length;
+  }, [allRequests, user, myObraRequests.length]);
 
   const [submitting, setSubmitting] = useState(false);
   const [protocoloGerado, setProtocoloGerado] = useState<string | null>(null);
@@ -906,7 +941,7 @@ export default function SolicitacaoExternaPage() {
         <div className={styles.tabsWrapper}>
           <Tabs
             tabs={[
-              { id: "nova", label: "Nova Solicitação" },
+              { id: "nova", label: "Solicitar Nova Compra" },
               { id: "nova-obra", label: "Solicitar Nova Obra" },
               { id: "historico", label: "Minhas Solicitações", count: myRequestsCount },
             ]}
@@ -918,6 +953,8 @@ export default function SolicitacaoExternaPage() {
         {activeTab === "historico" ? (
           <MinhasSolicitacoesTab
             user={user}
+            obraRequests={myObraRequests}
+            isLoadingObras={loadingObraRequests}
             onNewRequestClick={() => setActiveTab("nova")}
             initialSelectedProtocol={selectedProtocolToView}
             onClearInitialProtocol={() => setSelectedProtocolToView(null)}
@@ -926,6 +963,8 @@ export default function SolicitacaoExternaPage() {
           <SolicitarNovaObraTab
             user={user}
             onBackToPurchaseRequest={() => setActiveTab("nova")}
+            onObraRequested={loadMyObraRequests}
+            onViewMyRequests={() => setActiveTab("historico")}
           />
         ) : (
           <form onSubmit={handleSubmit} className={styles.form}>
