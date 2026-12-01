@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Button, Icon } from "@/components/ui";
 import styles from "./error.module.css";
@@ -10,43 +11,34 @@ export default function NotFoundPage() {
 
   return (
     <div className={styles.container}>
-      <div className={styles.card}>
-        <div
-          className={styles.accentBar}
-          style={{ background: "linear-gradient(90deg, #007d79 0%, #0d9488 100%)" }}
-        />
+      <div className={styles.content}>
+        <div className={styles.illustrationWrap}>
+          <Image
+            src="/illustrations/not-found.svg"
+            alt="Página não encontrada"
+            width={168}
+            height={168}
+            className={styles.illustration}
+            priority
+          />
+        </div>
 
-        <div className={styles.cardBody}>
-          <div
-            className={styles.iconWrapper}
-            style={{ background: "#f0fdf9", borderColor: "#ccfbf1", color: "#007d79" }}
-          >
-            <Icon name="search-refraction" className={styles.icon} />
-          </div>
+        <span className={styles.codePill}>Erro 404</span>
 
-          <div className={styles.badgeWrapper}>
-            <span
-              className={styles.errorBadge}
-              style={{ background: "#f0fdf9", color: "#007d79", borderColor: "#ccfbf1" }}
-            >
-              <Icon name="file-x-02" size={13} /> Página Não Encontrada · 404
-            </span>
-          </div>
+        <h1 className={styles.title}>Página não encontrada</h1>
+        <p className={styles.description}>
+          O endereço acessado não existe, foi movido ou está temporariamente indisponível.
+        </p>
 
-          <h2 className={styles.title}>Página não localizada</h2>
-          <p className={styles.description}>
-            O endereço que você tentou acessar não existe, foi alterado ou está temporariamente
-            indisponível.
-          </p>
-
-          <div className={styles.actions}>
-            <Button variant="primary" onClick={() => router.push("/dashboard")}>
-              <Icon name="home-01" /> Voltar ao Dashboard
-            </Button>
-            <Button variant="secondary" onClick={() => router.back()}>
-              <Icon name="arrow-left" /> Voltar à página anterior
-            </Button>
-          </div>
+        <div className={styles.actions}>
+          <Button variant="primary" onClick={() => router.push("/dashboard")}>
+            <Icon name="grid-01" size={16} />
+            Voltar ao Dashboard
+          </Button>
+          <Button variant="secondary" onClick={() => router.back()}>
+            <Icon name="arrow-left" size={16} />
+            Página anterior
+          </Button>
         </div>
       </div>
     </div>

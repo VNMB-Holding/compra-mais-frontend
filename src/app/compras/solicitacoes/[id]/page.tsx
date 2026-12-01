@@ -1070,7 +1070,7 @@ export default function SolicitacaoDetailPage() {
 
                   <div className={styles.infoItem}>
                     <label>Área / Setor</label>
-                    <span>{sol?.department || sol?.costCenterName || "—"}</span>
+                    <span>{sol?.obraName || sol?.department || "—"}</span>
                   </div>
 
                   <div className={styles.infoItem}>

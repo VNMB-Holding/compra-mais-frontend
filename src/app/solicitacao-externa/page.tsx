@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useRef, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import styles from "./solicitacao-externa.module.css";
 import { Icon, Select, Tabs, MarketplaceLogo } from "@/components/ui";
 import { useToast } from "@/contexts/ToastContext";
@@ -16,6 +17,8 @@ import { detectMarketplaceFromUrl, parseItemDescription } from "@/lib/utils/item
 import { COMPANY_BRANCHES, findCompanyBranch } from "@/lib/constants/companies";
 import { isPuraFeUser } from "@/lib/utils/tenant";
 import MinhasSolicitacoesTab from "./MinhasSolicitacoesTab";
+import SolicitarNovaObraTab from "./SolicitarNovaObraTab";
+import { obrasApi, Obra, ObraCreationRequest } from "@/lib/api/obras";
 
 interface ItemDemanda {
   id: number;
@@ -143,15 +146,44 @@ const UNIDADE_MEDIDA_OPTIONS = [
 ];
 
 export default function SolicitacaoExternaPage() {
+  const router = useRouter();
   const { toast } = useToast();
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, logout, isLoading: authLoading } = useAuth();
   const { startTour, resetTour } = useTour();
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setUserMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [userMenuOpen]);
+
+  const handleLogout = () => {
+    setUserMenuOpen(false);
+    logout();
+    router.push("/login");
+  };
 
   const [solicitanteNome, setSolicitanteNome] = useState("");
   const [solicitanteWhats, setSolicitanteWhats] = useState("");
   const [solicitanteEmail, setSolicitanteEmail] = useState("");
   const [setor, setSetor] = useState("Administracao");
   const [empresaCode, setEmpresaCode] = useState("");
+  const [obrasList, setObrasList] = useState<Obra[]>([]);
+  const [obraId, setObraId] = useState("");
   const isPuraFe = useMemo(() => isPuraFeUser(user) || empresaCode === "PURAFE", [user, empresaCode]);
   const activeCompanyCode = useMemo(() => {
     if (isPuraFe) return "PURAFE";
@@ -169,32 +201,67 @@ export default function SolicitacaoExternaPage() {
     { id: 1, descricao: "", quantidade: 1, unidade: "UN", valorEstimado: 0, linkReferencia: "" },
   ]);
 
-  const [activeTab, setActiveTab] = useState<"nova" | "historico">("nova");
+  const [activeTab, setActiveTab] = useState<"nova" | "nova-obra" | "historico">("nova");
   const [selectedProtocolToView, setSelectedProtocolToView] = useState<string | null>(null);
 
   const { data: allRequests = [] } = usePurchaseRequests();
+  const [myObraRequests, setMyObraRequests] = useState<ObraCreationRequest[]>([]);
+  const [loadingObraRequests, setLoadingObraRequests] = useState(false);
+
+  const loadMyObraRequests = useCallback(async () => {
+    const email = user?.email?.trim();
+    if (!email) {
+      setMyObraRequests([]);
+      return;
+    }
+    try {
+      setLoadingObraRequests(true);
+      const data = await obrasApi.listPublicRequests(email);
+      setMyObraRequests(data || []);
+    } catch {
+      setMyObraRequests([]);
+    } finally {
+      setLoadingObraRequests(false);
+    }
+  }, [user?.email]);
+
+  useEffect(() => {
+    loadMyObraRequests();
+  }, [loadMyObraRequests]);
 
   const myRequestsCount = useMemo(() => {
-    if (!allRequests || !user) return 0;
-    const normalizedUserEmail = user.email?.trim().toLowerCase();
-    const normalizedUserName = user.name?.trim().toLowerCase();
+    const prCount =
+      !allRequests || !user
+        ? 0
+        : (() => {
+            const normalizedUserEmail = user.email?.trim().toLowerCase();
+            const normalizedUserName = user.name?.trim().toLowerCase();
 
-    return allRequests.filter((pr) => {
-      if (pr.requesterId && pr.requesterId === user.id) return true;
-      if (normalizedUserEmail && pr.requesterEmail?.trim().toLowerCase() === normalizedUserEmail) {
-        return true;
-      }
-      if (normalizedUserName && pr.requesterName?.trim().toLowerCase() === normalizedUserName) {
-        return true;
-      }
-      if (pr.corporateRequester) {
-        const lowerCorp = pr.corporateRequester.toLowerCase();
-        if (normalizedUserEmail && lowerCorp.includes(normalizedUserEmail)) return true;
-        if (normalizedUserName && lowerCorp.includes(normalizedUserName)) return true;
-      }
-      return false;
-    }).length;
-  }, [allRequests, user]);
+            return allRequests.filter((pr) => {
+              if (pr.requesterId && pr.requesterId === user.id) return true;
+              if (
+                normalizedUserEmail &&
+                pr.requesterEmail?.trim().toLowerCase() === normalizedUserEmail
+              ) {
+                return true;
+              }
+              if (
+                normalizedUserName &&
+                pr.requesterName?.trim().toLowerCase() === normalizedUserName
+              ) {
+                return true;
+              }
+              if (pr.corporateRequester) {
+                const lowerCorp = pr.corporateRequester.toLowerCase();
+                if (normalizedUserEmail && lowerCorp.includes(normalizedUserEmail)) return true;
+                if (normalizedUserName && lowerCorp.includes(normalizedUserName)) return true;
+              }
+              return false;
+            }).length;
+          })();
+
+    return prCount + myObraRequests.length;
+  }, [allRequests, user, myObraRequests.length]);
 
   const [submitting, setSubmitting] = useState(false);
   const [protocoloGerado, setProtocoloGerado] = useState<string | null>(null);
@@ -540,8 +607,8 @@ export default function SolicitacaoExternaPage() {
         corporateRequester: `${solicitanteNome.trim()} (${solicitanteWhats.trim()}${solicitanteEmail ? ` - ${solicitanteEmail.trim()}` : ""})`,
         notes: notasFinais || undefined,
         companyCode: empresaCode,
-        costCenterName: setorNomeFormatado,
-        costCenterCode: setor,
+        obraId: obraId || undefined,
+        obraName: selectedObra?.name || undefined,
         estimatedBudget: totalEstimado,
         status: "AwaitingApproval",
         requesterName: solicitanteNome.trim(),
@@ -565,8 +632,7 @@ export default function SolicitacaoExternaPage() {
           unit: it.unidade || "UN",
           estimatedUnitPrice: Number(it.valorEstimado) || 0,
           catalogItemId: it.catalogItemId || undefined,
-          costCenterName: setorNomeFormatado,
-          costCenterCode: setor,
+
           requiredDate: dataDesejada ? new Date(dataDesejada).toISOString() : undefined,
           referenceUrl: parseItemDescription(it.descricao, it.linkReferencia).referenceUrl || undefined,
         })),
@@ -623,6 +689,21 @@ export default function SolicitacaoExternaPage() {
       { id: 1, descricao: "", quantidade: 1, unidade: "UN", valorEstimado: 0, linkReferencia: "" },
     ]);
   };
+
+  useEffect(() => {
+    let active = true;
+    obrasApi
+      .listPublic(empresaCode || undefined)
+      .then((data) => {
+        if (active) setObrasList(data || []);
+      })
+      .catch(() => {
+        if (active) setObrasList([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [empresaCode]);
 
   if (protocoloGerado) {
     return (
@@ -746,6 +827,12 @@ export default function SolicitacaoExternaPage() {
     );
   }
 
+  const selectedObra = obrasList.find((o) => o.id === obraId);
+  const obraOptions = obrasList.map((o) => ({
+    label: `${o.code} — ${o.name}`,
+    value: o.id,
+  }));
+
   const branchOptions = COMPANY_BRANCHES.map((b) => ({
     label: `${b.name} (${b.acronym})`,
     value: b.code,
@@ -770,20 +857,69 @@ export default function SolicitacaoExternaPage() {
             <Icon name="help-circle" size={16} />
           </button>
           {user ? (
-            <div
-              className={styles.userBadge}
-              title={`Conectado como ${user.name || user.email}`}
-            >
-              <Icon name="user-check-01" size={14} className={styles.userBadgeIcon} />
-              <span className={styles.userBadgeText}>
-                <span className={styles.userGreeting}>Olá, </span>
-                <strong>{user.name?.split(" ")[0] || "Usuário"}</strong>
-              </span>
+            <div className={styles.userMenuWrapper} ref={userMenuRef}>
+              <button
+                type="button"
+                className={styles.userAvatarSmall}
+                onClick={() => setUserMenuOpen((prev) => !prev)}
+                title={user.name || user.email || "Conta"}
+                aria-expanded={userMenuOpen}
+                aria-haspopup="menu"
+              >
+                {user.avatar ? (
+                  <img
+                    src={user.avatar}
+                    alt={user.name || "Usuário"}
+                    className={styles.userAvatarImg}
+                  />
+                ) : (
+                  (user.name || user.email || "U")
+                    .trim()
+                    .split(/\s+/)
+                    .map((w) => w[0])
+                    .join("")
+                    .toUpperCase()
+                    .slice(0, 2)
+                )}
+              </button>
+
+              {userMenuOpen && (
+                <div className={styles.userDropdown} role="menu">
+                  <div className={styles.dropdownUserHeader}>
+                    <div className={styles.userAvatarLarge}>
+                      {user.avatar ? (
+                        <img
+                          src={user.avatar}
+                          alt={user.name || "Usuário"}
+                          className={styles.userAvatarImg}
+                        />
+                      ) : (
+                        (user.name || user.email || "U")
+                          .trim()
+                          .split(/\s+/)
+                          .map((w) => w[0])
+                          .join("")
+                          .toUpperCase()
+                          .slice(0, 2)
+                      )}
+                    </div>
+                    <div className={styles.dropdownUserInfo}>
+                      <strong>{user.name || "Usuário"}</strong>
+                      {user.email && <p>{user.email}</p>}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={`${styles.dropdownItem} ${styles.logoutItem}`}
+                    onClick={handleLogout}
+                  >
+                    <Icon name="log-out-01" size={16} /> Sair
+                  </button>
+                </div>
+              )}
             </div>
           ) : null}
-          <span className={styles.securityTag}>
-            <Icon name="shield-tick" size={14} /> Portal Autenticado
-          </span>
         </div>
       </header>
 
@@ -805,20 +941,30 @@ export default function SolicitacaoExternaPage() {
         <div className={styles.tabsWrapper}>
           <Tabs
             tabs={[
-              { id: "nova", label: "Nova Solicitação" },
+              { id: "nova", label: "Solicitar Nova Compra" },
+              { id: "nova-obra", label: "Solicitar Nova Obra" },
               { id: "historico", label: "Minhas Solicitações", count: myRequestsCount },
             ]}
             activeTab={activeTab}
-            onChange={(tabId) => setActiveTab(tabId as "nova" | "historico")}
+            onChange={(tabId) => setActiveTab(tabId as "nova" | "nova-obra" | "historico")}
           />
         </div>
 
         {activeTab === "historico" ? (
           <MinhasSolicitacoesTab
             user={user}
+            obraRequests={myObraRequests}
+            isLoadingObras={loadingObraRequests}
             onNewRequestClick={() => setActiveTab("nova")}
             initialSelectedProtocol={selectedProtocolToView}
             onClearInitialProtocol={() => setSelectedProtocolToView(null)}
+          />
+        ) : activeTab === "nova-obra" ? (
+          <SolicitarNovaObraTab
+            user={user}
+            onBackToPurchaseRequest={() => setActiveTab("nova")}
+            onObraRequested={loadMyObraRequests}
+            onViewMyRequests={() => setActiveTab("historico")}
           />
         ) : (
           <form onSubmit={handleSubmit} className={styles.form}>
@@ -896,10 +1042,48 @@ export default function SolicitacaoExternaPage() {
                 <Select
                   options={branchOptions}
                   value={empresaCode}
-                  onChange={setEmpresaCode}
+                  onChange={(val) => {
+                    setEmpresaCode(val);
+                    setObraId("");
+                  }}
                   placeholder="Selecione a empresa/unidade"
                   triggerClassName={styles.selectTrigger}
                 />
+              </div>
+
+              <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                <label>Obra</label>
+                <Select
+                  options={obraOptions}
+                  value={obraId}
+                  onChange={(val) => {
+                    setObraId(val);
+                    const found = obrasList.find((o) => o.id === val);
+                    if (found?.deliveryAddress && !localEntrega.trim()) {
+                      setLocalEntrega(found.deliveryAddress);
+                    }
+                  }}
+                  placeholder={obraOptions.length > 0 ? "Selecione a obra (opcional)" : "Nenhuma obra cadastrada para esta unidade"}
+                  triggerClassName={styles.selectTrigger}
+                />
+                <div style={{ marginTop: 6, fontSize: 12.5, color: "#64748b" }}>
+                  Não encontrou sua obra?{" "}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("nova-obra")}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      padding: 0,
+                      color: "#007d79",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      textDecoration: "underline",
+                    }}
+                  >
+                    Solicitar criação de nova obra
+                  </button>
+                </div>
               </div>
             </div>
           </div>

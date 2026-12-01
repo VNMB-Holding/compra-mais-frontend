@@ -15,6 +15,7 @@ import { logError, getErrorMessage } from "@/lib/utils/error";
 import { formatCurrency } from "@/lib/utils/format-display";
 import { useCreatePurchaseRequest } from "@/hooks/useQueries";
 import { purchaseRequestsApi } from "@/lib/api/purchase-requests";
+import { obrasApi, Obra } from "@/lib/api/obras";
 import { COMPANY_BRANCHES, findCompanyBranch } from "@/lib/constants/companies";
 import { isPuraFeUser } from "@/lib/utils/tenant";
 import { CATEGORY_LABEL_MAP } from "@/lib/utils/category-icon";
@@ -85,6 +86,7 @@ export default function NovaSolicitacaoPage() {
 
   const searchParams = useSearchParams();
   const editId = searchParams?.get("editId");
+  const initialObraId = searchParams?.get("obraId") || "";
 
   const [loadingEdit, setLoadingEdit] = useState(false);
 
@@ -99,7 +101,8 @@ export default function NovaSolicitacaoPage() {
         if (!active) return;
         if (data.description) setTitle(data.description);
         if (data.requesterName) setRequester(data.requesterName);
-        if (data.costCenterName) setDepartment(data.costCenterName);
+        if (data.obraName) setDepartment(data.obraName);
+        if (data.obraId) setObraId(data.obraId);
         if (data.notes) setJustification(data.notes);
         if (data.companyCode) setTargetTenantId(data.companyCode);
         if (data.corporateStockLocation) setDeliveryLocation(data.corporateStockLocation);
@@ -108,7 +111,7 @@ export default function NovaSolicitacaoPage() {
             data.items.map((item, idx) => ({
               id: idx + 1,
               description: parseItemDescription(item.description, (item as any).referenceUrl).cleanDescription || item.description || "",
-              category: item.costCenterName || "MRO / Pecas",
+              category: (item as any).category || "MRO / Pecas",
               quantity: Number(item.quantity) || 1,
               unit: item.unit || "UN",
               unitPrice: Number(item.estimatedUnitPrice) || 0,
@@ -176,6 +179,23 @@ export default function NovaSolicitacaoPage() {
   const [purchaseType, setPurchaseType] = useState("Material recorrente");
   const [justification, setJustification] = useState("");
   const [deliveryLocation, setDeliveryLocation] = useState("");
+  const [obrasList, setObrasList] = useState<Obra[]>([]);
+  const [obraId, setObraId] = useState(initialObraId);
+
+  useEffect(() => {
+    obrasApi
+      .list()
+      .then((list) => {
+        setObrasList(list || []);
+        if (initialObraId) {
+          const found = (list || []).find((o) => o.id === initialObraId);
+          if (found?.deliveryAddress) {
+            setDeliveryLocation((prev) => prev || found.deliveryAddress || "");
+          }
+        }
+      })
+      .catch(() => {});
+  }, [initialObraId]);
   const [deliveryWindow, setDeliveryWindow] = useState("");
   const [paymentTerms, setPaymentTerms] = useState("");
   const [preferredSupplier, setPreferredSupplier] = useState("");
@@ -309,6 +329,8 @@ export default function NovaSolicitacaoPage() {
       const payload = {
         tenantId: selectedCompanyCode,
         companyCode: selectedCompanyCode,
+        obraId: obraId || undefined,
+        obraName: obrasList.find((o) => o.id === obraId)?.name || undefined,
         description: title,
         requesterId: user?.id,
         requesterName: requester || user?.name || user?.email,
@@ -885,6 +907,26 @@ export default function NovaSolicitacaoPage() {
                   <div>
                     <h2>3. Entrega, condições e fornecedores</h2>
                     <p>Informações que Compras precisa para equalizar propostas corretamente.</p>
+                  </div>
+                </div>
+
+                <div className={styles.formRow}>
+                  <div className={styles.formGroup} style={{ flex: 1 }}>
+                    <label>Obra</label>
+                    <Select
+                      options={obrasList
+                        .filter((o) => o.status !== "Pausada" && o.status !== "Concluida")
+                        .map((o) => ({ label: `${o.code} — ${o.name}`, value: o.id }))}
+                      value={obraId}
+                      onChange={(val) => {
+                        setObraId(val);
+                        const found = obrasList.find((o) => o.id === val);
+                        if (found?.deliveryAddress && !deliveryLocation.trim()) {
+                          setDeliveryLocation(found.deliveryAddress);
+                        }
+                      }}
+                      placeholder="Selecione a obra (opcional)"
+                    />
                   </div>
                 </div>
 

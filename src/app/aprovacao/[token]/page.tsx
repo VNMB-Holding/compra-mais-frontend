@@ -198,9 +198,6 @@ export default function AprovacaoPage() {
               <div className={styles.brandDivider} />
               <span className={styles.portalTitle}>Portal de Governança e Alçadas</span>
             </div>
-            <Badge variant="gray" className={styles.badgeSecurity}>
-              <Icon name="shield-tick" size={13} /> Ambiente Seguro
-            </Badge>
           </div>
         </header>
         <main className={styles.mainContent}>
@@ -231,9 +228,6 @@ export default function AprovacaoPage() {
               <div className={styles.brandDivider} />
               <span className={styles.portalTitle}>Portal de Governança e Alçadas</span>
             </div>
-            <Badge variant="gray" className={styles.badgeSecurity}>
-              <Icon name="shield-tick" size={13} /> Ambiente Seguro
-            </Badge>
           </div>
         </header>
         <main className={styles.mainContent}>
@@ -262,9 +256,6 @@ export default function AprovacaoPage() {
             <div className={styles.brandDivider} />
             <span className={styles.portalTitle}>Portal de Governança e Alçadas</span>
           </div>
-          <Badge variant="gray" className={styles.badgeSecurity}>
-            <Icon name="shield-tick" size={13} /> Ambiente Seguro
-          </Badge>
         </div>
       </header>
 

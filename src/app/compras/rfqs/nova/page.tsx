@@ -410,7 +410,7 @@ export default function NewRfqPage() {
               referenceUrl: (it as any).referenceUrl || parseItemDescription(it.description, (it as any).referenceUrl).referenceUrl,
               qtd: Number(it.quantity) || 1,
               unidade: it.unit || "UN",
-              category: (it as any).category || (it as any).costCenterName,
+              category: (it as any).category || (it as any).corporateWorkSite,
               activeRfqCode,
               isOccupied: Boolean(activeRfqCode),
             };

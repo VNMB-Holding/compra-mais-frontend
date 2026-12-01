@@ -379,9 +379,6 @@ export default function CotacaoFornecedorPage() {
         <div className={styles.brandArea}>
           <img src="/images/logo-compra-mais.svg" alt="Compra+" className={styles.logo} />
         </div>
-        <span className={styles.portalSecurityBadge}>
-          <Icon name="shield-tick" size={13} /> Portal Seguro de Cotações
-        </span>
       </header>
 
       <main className={styles.portalMain}>
@@ -393,7 +390,7 @@ export default function CotacaoFornecedorPage() {
             <p className={styles.subtitleLarge}>{rfq.title}</p>
             <div className={styles.metadataTags}>
               <span className={styles.infoTag}>
-                <Icon name="layers-three-01" /> Almoxarifado: {rfq.costCenterName}
+                <Icon name="layers-three-01" /> Obra: {rfq.obraName || "Geral"}
               </span>
               <span className={styles.infoTag}>
                 <Icon name="package" /> {rfq.items?.length || 0} item(ns) a cotar

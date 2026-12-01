@@ -3,6 +3,7 @@ import { UserRole } from "@/types/auth";
 export const ROUTE_ROLES = {
   dashboard: ["procurist", "gerente", "diretor", "admin"] as UserRole[],
   compras: ["procurist", "gerente", "diretor", "admin"] as UserRole[],
+  obras: ["procurist", "gerente", "diretor", "admin"] as UserRole[],
   fornecedores: ["procurist", "gerente", "diretor", "admin"] as UserRole[],
   solicitacoesRapidas: ["solicitante"] as UserRole[],
   admin: ["admin"] as UserRole[],

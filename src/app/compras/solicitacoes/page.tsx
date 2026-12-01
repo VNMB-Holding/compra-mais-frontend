@@ -68,9 +68,7 @@ function mapToCorporateRow(
 
   const codigo = pr.corporateCode ? `#${pr.corporateCode}` : pr.code || "";
   const descricao = pr.description || pr.notes || "Solicitação de Compra";
-  const centroCusto = pr.costCenterCode
-    ? `${pr.costCenterCode} — ${pr.costCenterName || ""}`
-    : pr.costCenterName || "Geral";
+  const centroCusto = pr.obraName || pr.department || "Geral";
   const localEstoque = pr.corporateStockLocation || "Almoxarifado Geral";
   const solicitante =
     pr.corporateRequester || pr.requesterName || formatUserDisplayName(pr.requesterId, currentUser);

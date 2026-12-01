@@ -58,7 +58,7 @@ function mapToRow(rfq: Rfq, currentUser?: any): RfqRow {
   const dataEncerramento = formatDate(rfq.closesAt);
   const descricao = rfq.title || rfq.purchaseRequest?.description || "Processo de Cotação";
   const categoria =
-    (rfq.purchaseRequest as any)?.costCenterName ||
+    (rfq.purchaseRequest as any)?.obraName ||
     (rfq.purchaseRequest as any)?.category ||
     "Geral";
 

@@ -9,7 +9,7 @@ describe("Solicitação Zod Schemas", () => {
         quantity: 5,
         unit: "UN",
         estimatedUnitPrice: 4500,
-        costCenter: "TI - 01",
+        obraId: "obra-1",
       };
 
       const result = solicitacaoItemSchema.safeParse(validItem);
@@ -21,7 +21,7 @@ describe("Solicitação Zod Schemas", () => {
         description: "Mouse Óptico",
         quantity: 0,
         unit: "UN",
-        costCenter: "TI - 01",
+        obraId: "obra-1",
       };
 
       const result = solicitacaoItemSchema.safeParse(invalidItem);
@@ -36,7 +36,7 @@ describe("Solicitação Zod Schemas", () => {
         description: "AB",
         quantity: 1,
         unit: "UN",
-        costCenter: "TI - 01",
+        obraId: "obra-1",
       };
 
       const result = solicitacaoItemSchema.safeParse(invalidItem);
@@ -57,7 +57,7 @@ describe("Solicitação Zod Schemas", () => {
           description: "Notebook Dell Latitude",
           quantity: 5,
           unit: "UN",
-          costCenter: "TI - 01",
+          obraId: "obra-1",
         },
       ],
     };

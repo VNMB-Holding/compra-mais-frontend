@@ -15,8 +15,8 @@ export interface SolicitacaoItem {
   quantity: number;
   unit: string;
   estimatedUnitPrice?: number;
-  costCenterCode?: string;
-  costCenterName?: string;
+  obraId?: string;
+  obraName?: string;
   requiredDate?: string;
   corporateItemCode?: string;
 }
@@ -33,7 +33,6 @@ export interface Solicitacao {
   notes?: string;
   companyCode?: string;
   filialCode?: string;
-  costCenterCode?: string;
   createdAt: string;
   updatedAt: string;
   items?: SolicitacaoItem[];
