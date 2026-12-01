@@ -207,57 +207,109 @@
 .modalBackdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background-color: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  z-index: 1000;
+  padding: 16px;
+  z-index: 9999;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: fadeIn 0.2s ease-out;
 }
 
 .modal {
   width: 100%;
-  max-width: 780px;
-  max-height: 90vh;
-  overflow-y: auto;
-  background: #ffffff;
-  border-radius: 14px;
-  padding: 24px;
-  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.2);
+  max-width: 760px;
+  max-height: calc(100dvh - 32px);
+  background-color: #ffffff;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  box-shadow:
+    0 20px 25px -5px rgba(0, 0, 0, 0.1),
+    0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  animation: slideUp 0.25s ease-out;
 }
 
 .modalHeader {
+  padding: 14px 18px;
+  border-bottom: 1px solid #f1f5f9;
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
-  border-bottom: 1px solid #e2e8f0;
-  padding-bottom: 12px;
+  flex-shrink: 0;
 }
 
-.modalHeader h3 {
+.headerIconArea {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.headerIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background-color: #f0fdfa;
+  color: #0d9488;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.headerIconDanger {
+  background-color: #fef2f2;
+  color: #dc2626;
+}
+
+.headerTexts h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: 1rem;
   font-weight: 700;
   color: #0f172a;
 }
 
-.closeBtn {
-  background: transparent;
-  border: none;
+.headerTexts p {
+  margin: 2px 0 0 0;
+  font-size: 0.8125rem;
   color: #64748b;
+}
+
+.closeBtn {
+  background: none;
+  border: none;
+  color: #94a3b8;
   cursor: pointer;
   padding: 4px;
   border-radius: 6px;
+  transition: all 0.15s;
+}
+
+.closeBtn:hover {
+  color: #0f172a;
+  background-color: #f1f5f9;
+}
+
+.modalBody {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  overflow-y: auto;
+  flex: 1;
 }
 
 .formGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
 }
 
 @media (max-width: 640px) {
@@ -273,23 +325,35 @@
 .formGroup {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .formGroup label {
-  font-size: 12.5px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: #334155;
 }
 
 .input,
 .textarea {
-  padding: 9px 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 11px;
   border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 13.5px;
+  border-radius: 6px;
+  font-size: 0.8125rem;
   color: #0f172a;
   background: #ffffff;
+  outline: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.input:focus,
+.textarea:focus {
+  border-color: #0d9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
 }
 
 .textarea {
@@ -298,9 +362,45 @@
 }
 
 .modalFooter {
+  padding: 12px 18px;
+  background-color: #f8fafc;
+  border-top: 1px solid #f1f5f9;
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 480px) {
+  .modalBackdrop {
+    padding: 12px;
+  }
+  .modalFooter {
+    flex-direction: column-reverse;
+  }
+  .modalFooter button {
+    width: 100%;
+    justify-content: center;
+  }
 }

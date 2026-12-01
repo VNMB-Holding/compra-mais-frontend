@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Badge,
@@ -539,39 +540,54 @@ function ObrasPageContent() {
         </div>
       )}
 
-      {(showCreateModal || reviewingReq) && (
-        <div
-          className={styles.modalBackdrop}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setShowCreateModal(false);
-              setReviewingReq(null);
-            }
-          }}
-        >
-          <form
-            className={styles.modal}
-            onSubmit={reviewingReq ? handleApproveRequest : handleCreateObra}
+      {(showCreateModal || reviewingReq) &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className={styles.modalBackdrop}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setShowCreateModal(false);
+                setReviewingReq(null);
+              }
+            }}
           >
-            <div className={styles.modalHeader}>
-              <h3>
-                {reviewingReq
-                  ? `Aprovar Solicitação ${reviewingReq.code}`
-                  : "Cadastrar Nova Obra"}
-              </h3>
-              <button
-                type="button"
-                className={styles.closeBtn}
-                onClick={() => {
-                  setShowCreateModal(false);
-                  setReviewingReq(null);
-                }}
-              >
-                <Icon name="x-close" size={20} />
-              </button>
-            </div>
+            <form
+              className={styles.modal}
+              onSubmit={reviewingReq ? handleApproveRequest : handleCreateObra}
+            >
+              <div className={styles.modalHeader}>
+                <div className={styles.headerIconArea}>
+                  <div className={styles.headerIcon}>
+                    <Icon name="building-05" size={18} />
+                  </div>
+                  <div className={styles.headerTexts}>
+                    <h3>
+                      {reviewingReq
+                        ? `Aprovar Solicitação ${reviewingReq.code}`
+                        : "Nova Obra"}
+                    </h3>
+                    <p>
+                      {reviewingReq
+                        ? "Revise os dados informados antes de aprovar e cadastrar a obra."
+                        : "Preencha os dados principais, endereço de entrega e alçada da obra."}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className={styles.closeBtn}
+                  onClick={() => {
+                    setShowCreateModal(false);
+                    setReviewingReq(null);
+                  }}
+                >
+                  <Icon name="x-close" size={18} />
+                </button>
+              </div>
 
-            <div className={styles.formGrid}>
+              <div className={styles.modalBody}>
+                <div className={styles.formGrid}>
               <div className={styles.formGroup}>
                 <label>Nome Oficial da Obra *</label>
                 <input
@@ -690,78 +706,93 @@ function ObrasPageContent() {
               </div>
             </div>
 
-            <ObraApprovalRulesEditor
-              rules={formRules}
-              onChange={setFormRules}
-              approvers={approvers}
-            />
+                <ObraApprovalRulesEditor
+                  rules={formRules}
+                  onChange={setFormRules}
+                  approvers={approvers}
+                />
+              </div>
 
-            <div className={styles.modalFooter}>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  setShowCreateModal(false);
-                  setReviewingReq(null);
-                }}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={savingObra || submittingReview}>
-                {reviewingReq
-                  ? submittingReview
-                    ? "Aprovando..."
-                    : "Aprovar e Criar Obra"
-                  : savingObra
-                    ? "Salvando..."
-                    : "Criar Obra"}
-              </Button>
-            </div>
-          </form>
-        </div>
-      )}
+              <div className={styles.modalFooter}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setShowCreateModal(false);
+                    setReviewingReq(null);
+                  }}
+                >
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={savingObra || submittingReview}>
+                  {reviewingReq
+                    ? submittingReview
+                      ? "Aprovando..."
+                      : "Aprovar e Criar Obra"
+                    : savingObra
+                      ? "Salvando..."
+                      : "Criar Obra"}
+                </Button>
+              </div>
+            </form>
+          </div>,
+          document.body,
+        )}
 
-      {rejectingReq && (
-        <div
-          className={styles.modalBackdrop}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setRejectingReq(null);
-            }
-          }}
-        >
-          <form className={styles.modal} style={{ maxWidth: 480 }} onSubmit={handleRejectRequest}>
-            <div className={styles.modalHeader}>
-              <h3>Recusar Solicitação {rejectingReq.code}</h3>
-              <button
-                type="button"
-                className={styles.closeBtn}
-                onClick={() => setRejectingReq(null)}
-              >
-                <Icon name="x-close" size={20} />
-              </button>
-            </div>
-            <div className={styles.formGroup}>
-              <label>Motivo da recusa *</label>
-              <textarea
-                className={styles.textarea}
-                required
-                value={rejectionReason}
-                onChange={(e) => setRejectionReason(e.target.value)}
-                placeholder="Ex: Esta obra já existe cadastrada como OBR-0002."
-              />
-            </div>
-            <div className={styles.modalFooter}>
-              <Button type="button" variant="secondary" onClick={() => setRejectingReq(null)}>
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={submittingReview}>
-                {submittingReview ? "Recusando..." : "Confirmar Recusa"}
-              </Button>
-            </div>
-          </form>
-        </div>
-      )}
+      {rejectingReq &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className={styles.modalBackdrop}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setRejectingReq(null);
+              }
+            }}
+          >
+            <form className={styles.modal} style={{ maxWidth: 480 }} onSubmit={handleRejectRequest}>
+              <div className={styles.modalHeader}>
+                <div className={styles.headerIconArea}>
+                  <div className={`${styles.headerIcon} ${styles.headerIconDanger}`}>
+                    <Icon name="alert-circle" size={18} />
+                  </div>
+                  <div className={styles.headerTexts}>
+                    <h3>Recusar Solicitação {rejectingReq.code}</h3>
+                    <p>Informe o motivo da recusa para o solicitante.</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className={styles.closeBtn}
+                  onClick={() => setRejectingReq(null)}
+                >
+                  <Icon name="x-close" size={18} />
+                </button>
+              </div>
+              <div className={styles.modalBody}>
+                <div className={styles.formGroup}>
+                  <label>Motivo da recusa *</label>
+                  <textarea
+                    className={styles.textarea}
+                    required
+                    value={rejectionReason}
+                    onChange={(e) => setRejectionReason(e.target.value)}
+                    placeholder="Ex: Esta obra já existe cadastrada como OBR-0002."
+                  />
+                </div>
+              </div>
+              <div className={styles.modalFooter}>
+                <Button type="button" variant="secondary" onClick={() => setRejectingReq(null)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" variant="danger" disabled={submittingReview}>
+                  {submittingReview ? "Recusando..." : "Confirmar Recusa"}
+                </Button>
+              </div>
+            </form>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
