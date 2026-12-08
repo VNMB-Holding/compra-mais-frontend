@@ -23,11 +23,13 @@ import { getErrorMessage } from "@/lib/utils/error";
 import type { ApprovalWorkflow } from "../hooks/useApprovalWorkflow";
 import {
   formatRangeLabel,
+  getRuleScope,
   simulateApproval,
   suggestNextMin,
   type ValueRangeGroup,
 } from "../utils/approval-ranges";
 import ApprovalSimulator from "./ApprovalSimulator";
+import { buildCompanyOptions } from "./companyOptions";
 import IssueList from "./IssueList";
 import RangeDetail from "./RangeDetail";
 import RangeFormModal, { type RangeFormMode } from "./RangeFormModal";
@@ -81,6 +83,18 @@ export default function ApprovalWorkflowTab({
     if (rangeFormRequest > 0) setRangeForm({ mode: "create", range: null });
   }, [rangeFormRequest]);
 
+  const handleCustomize = () => {
+    const count = workflow.customizeBranch();
+    toast({
+      variant: "info",
+      title: "Alçadas copiadas da matriz",
+      message:
+        count > 0
+          ? "Edite as faixas desta filial e salve para aplicar."
+          : "A matriz não tem faixas neste fluxo. Crie as faixas da filial e salve.",
+    });
+  };
+
   useEffect(() => {
     if (ranges.length === 0) {
       if (selectedKey !== null) setSelectedKey(null);
@@ -95,15 +109,17 @@ export default function ApprovalWorkflowTab({
     [ranges, simAmount],
   );
 
-  const companyOptions = useMemo(() => {
-    const matrizes = companies.filter((c) => c.type === "Matriz");
-    return (matrizes.length > 0 ? matrizes : companies).map((c) => ({
-      label: `${c.acronym} · ${c.name}`,
-      value: c.code,
-    }));
-  }, [companies]);
+  const companyOptions = useMemo(() => buildCompanyOptions(companies), [companies]);
 
   const selectedCompany = companies.find((c) => c.code === workflow.companyCode);
+  const parentCompany = companies.find(
+    (c) => c.code === workflow.parentCode || getRuleScope(c.code) === workflow.parentCode,
+  );
+  const parentLabel = parentCompany
+    ? `${parentCompany.acronym} · ${parentCompany.name}`
+    : workflow.parentCode;
+  const readOnly = workflow.inheriting;
+  const [revertOpen, setRevertOpen] = useState(false);
   const globalIssues = issues.filter((i) => !i.rangeKey);
   const errorCount = issues.filter((i) => i.severity === "error").length;
   const warningCount = issues.filter((i) => i.severity === "warning").length;
@@ -194,7 +210,6 @@ export default function ApprovalWorkflowTab({
           <div className={styles.toolbarGroup}>
             <Select
               className={styles.companySelect}
-              icon="building-07"
               value={workflow.companyCode}
               options={companyOptions}
               onChange={(value: string) =>
@@ -211,7 +226,7 @@ export default function ApprovalWorkflowTab({
             />
           </div>
           <div className={styles.toolbarGroup}>
-            {workflow.companiesWithRules.length > 0 && (
+            {!readOnly && workflow.companiesWithRules.length > 0 && (
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -225,6 +240,41 @@ export default function ApprovalWorkflowTab({
             )}
           </div>
         </div>
+
+        {workflow.isBranch && (
+          <div className={styles.scopeBanner}>
+            <Icon name={readOnly ? "git-branch-01" : "edit-01"} size={16} />
+            <div className={styles.scopeText}>
+              {readOnly ? (
+                <>
+                  <strong>Esta filial herda as alçadas de {parentLabel}.</strong>
+                  <span>
+                    Qualquer mudança na matriz vale para ela. Personalize se esta filial precisa de
+                    aprovadores ou faixas diferentes.
+                  </span>
+                </>
+              ) : (
+                <>
+                  <strong>Alçadas personalizadas para esta filial.</strong>
+                  <span>
+                    Mudanças na matriz não afetam esta filial enquanto ela for personalizada.
+                  </span>
+                </>
+              )}
+            </div>
+            {readOnly ? (
+              <Button variant="primary" onClick={handleCustomize}>
+                <Icon name="edit-01" size={15} />
+                Personalizar para esta filial
+              </Button>
+            ) : (
+              <Button variant="secondary" onClick={() => setRevertOpen(true)}>
+                <Icon name="git-branch-01" size={15} />
+                Voltar a herdar da matriz
+              </Button>
+            )}
+          </div>
+        )}
 
         <div
           className={`${styles.healthBar} ${
@@ -256,7 +306,13 @@ export default function ApprovalWorkflowTab({
           </div>
         )}
 
-        {ranges.length === 0 ? (
+        {ranges.length === 0 && readOnly ? (
+          <EmptyState
+            illustration="box-empty"
+            title="A matriz ainda não tem alçadas neste fluxo"
+            description={`Configure as faixas em ${parentLabel} ou personalize esta filial.`}
+          />
+        ) : ranges.length === 0 ? (
           <EmptyState
             illustration="box-empty"
             title="Nenhuma alçada configurada"
@@ -292,6 +348,7 @@ export default function ApprovalWorkflowTab({
                 simulatedKey={simulation.range?.rangeKey ?? null}
                 onSelect={setSelectedKey}
                 onAdd={() => setRangeForm({ mode: "create", range: null })}
+                readOnly={readOnly}
               />
               <ApprovalSimulator
                 amount={simAmount}
@@ -313,6 +370,7 @@ export default function ApprovalWorkflowTab({
                 onDeleteStep={setDeleteStep}
                 onToggleStep={(step) => workflow.toggleStep(step.id)}
                 onMoveStep={(index, dir) => workflow.moveStep(selectedRange, index, dir)}
+                readOnly={readOnly}
               />
             )}
           </div>
@@ -404,6 +462,20 @@ export default function ApprovalWorkflowTab({
           />
         </div>
       </Modal>
+
+      <ConfirmDialog
+        open={revertOpen}
+        variant="warning"
+        icon="git-branch-01"
+        title="Voltar a herdar da matriz?"
+        message={`As faixas próprias desta filial serão removidas ao salvar, e ela passará a usar as alçadas de ${parentLabel}.`}
+        confirmLabel="Voltar a herdar"
+        onConfirm={() => {
+          workflow.revertToInherit();
+          setRevertOpen(false);
+        }}
+        onCancel={() => setRevertOpen(false)}
+      />
 
       <ConfirmDialog
         open={!!pendingSwitch}

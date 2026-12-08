@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Card,
-  ConfirmDialog,
   DataTable,
   EmptyState,
   ErrorState,
@@ -14,11 +13,8 @@ import {
   TableSkeleton,
   type ColumnDef,
 } from "@/components/ui";
-import { useToast } from "@/contexts/ToastContext";
 import type { CompanyBranchConfig } from "@/lib/api/admin";
 import { getErrorMessage } from "@/lib/utils/error";
-import { useToggleCompanyStatus } from "../hooks/useAdminData";
-import CompanyFormModal from "./CompanyFormModal";
 import styles from "./AdminTabs.module.css";
 
 interface CompaniesTabProps {
@@ -26,30 +22,15 @@ interface CompaniesTabProps {
   loading: boolean;
   error: unknown;
   onRetry: () => void;
-  formOpen: boolean;
-  onOpenForm: () => void;
-  onCloseForm: () => void;
 }
 
 type TypeFilter = "Todos" | "Matriz" | "Filial";
 type StatusFilter = "Todos" | "Ativas" | "Inativas";
 
-export default function CompaniesTab({
-  companies,
-  loading,
-  error,
-  onRetry,
-  formOpen,
-  onOpenForm,
-  onCloseForm,
-}: CompaniesTabProps) {
-  const { toast } = useToast();
-  const toggleStatus = useToggleCompanyStatus();
+export default function CompaniesTab({ companies, loading, error, onRetry }: CompaniesTabProps) {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("Todos");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("Todos");
-  const [editing, setEditing] = useState<CompanyBranchConfig | null>(null);
-  const [toggleTarget, setToggleTarget] = useState<CompanyBranchConfig | null>(null);
 
   const hasFilters = !!search || typeFilter !== "Todos" || statusFilter !== "Todos";
 
@@ -71,34 +52,10 @@ export default function CompaniesTab({
       });
   }, [companies, search, typeFilter, statusFilter]);
 
-  const openEdit = (company: CompanyBranchConfig) => {
-    setEditing(company);
-    onOpenForm();
-  };
-
-  const closeForm = () => {
-    setEditing(null);
-    onCloseForm();
-  };
-
-  const confirmToggle = async () => {
-    if (!toggleTarget) return;
-    const nextActive = !toggleTarget.active;
-    try {
-      await toggleStatus.mutateAsync({ id: toggleTarget.id, active: nextActive });
-      toast({
-        variant: "success",
-        title: nextActive ? "Unidade ativada" : "Unidade desativada",
-        message: `${toggleTarget.name} (${toggleTarget.code})`,
-      });
-      setToggleTarget(null);
-    } catch (err) {
-      toast({
-        variant: "error",
-        title: "Não foi possível alterar o status",
-        message: getErrorMessage(err),
-      });
-    }
+  const clearFilters = () => {
+    setSearch("");
+    setTypeFilter("Todos");
+    setStatusFilter("Todos");
   };
 
   const columns: ColumnDef<CompanyBranchConfig>[] = [
@@ -144,30 +101,20 @@ export default function CompaniesTab({
         <Badge variant={c.active ? "success" : "gray"}>{c.active ? "Ativa" : "Inativa"}</Badge>
       ),
     },
-    {
-      header: "",
-      width: "190px",
-      cell: (c) => (
-        <div className={styles.rowActions} onClick={(e) => e.stopPropagation()}>
-          <button type="button" className={styles.textBtn} onClick={() => openEdit(c)}>
-            <Icon name="edit-01" size={14} />
-            Editar
-          </button>
-          <button
-            type="button"
-            className={`${styles.textBtn} ${c.active ? styles.textBtnDanger : styles.textBtnSuccess}`}
-            onClick={() => setToggleTarget(c)}
-          >
-            <Icon name={c.active ? "slash-circle-01" : "check-circle"} size={14} />
-            {c.active ? "Desativar" : "Ativar"}
-          </button>
-        </div>
-      ),
-    },
   ];
 
   return (
     <>
+      <div className={styles.infoCard}>
+        <Icon name="info-circle" size={18} />
+        <div>
+          <strong>Empresas e filiais vêm do VNMB Identity</strong>
+          <p>
+            Esta lista é só para consulta. Para cadastrar, editar ou desativar uma unidade, altere o
+            tenant correspondente no VNMB Identity e ela é atualizada aqui automaticamente.
+          </p>
+        </div>
+      </div>
       <Card noPadding className={styles.listCard}>
         <div className={styles.toolbar}>
           <div className={styles.searchBox}>
@@ -226,31 +173,20 @@ export default function CompaniesTab({
                 ? {
                     label: "Limpar filtros",
                     variant: "secondary",
-                    onClick: () => {
-                      setSearch("");
-                      setTypeFilter("Todos");
-                      setStatusFilter("Todos");
-                    },
+                    onClick: clearFilters,
                   }
-                : { label: "Nova unidade", icon: "plus", onClick: onOpenForm }
+                : undefined
             }
           />
         ) : (
           <>
-            <DataTable data={filtered} columns={columns} onRowClick={openEdit} />
+            <DataTable data={filtered} columns={columns} />
             <div className={styles.tableFooter}>
               <span>
                 Mostrando {filtered.length} de {companies.length} unidades
               </span>
               {hasFilters && (
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setSearch("");
-                    setTypeFilter("Todos");
-                    setStatusFilter("Todos");
-                  }}
-                >
+                <Button variant="secondary" onClick={clearFilters}>
                   Limpar filtros
                 </Button>
               )}
@@ -258,30 +194,6 @@ export default function CompaniesTab({
           </>
         )}
       </Card>
-
-      <CompanyFormModal
-        open={formOpen}
-        company={editing}
-        existingCodes={companies.map((c) => c.code)}
-        onClose={closeForm}
-      />
-
-      <ConfirmDialog
-        open={!!toggleTarget}
-        variant={toggleTarget?.active ? "warning" : "success"}
-        icon={toggleTarget?.active ? "slash-circle-01" : "check-circle"}
-        title={toggleTarget?.active ? "Desativar unidade?" : "Ativar unidade?"}
-        message={
-          toggleTarget?.active
-            ? `${toggleTarget?.name} deixará de aparecer em novas solicitações e pedidos. O histórico é mantido.`
-            : `${toggleTarget?.name} voltará a aparecer em novas solicitações e pedidos.`
-        }
-        confirmLabel={toggleTarget?.active ? "Desativar" : "Ativar"}
-        loading={toggleStatus.isPending}
-        loadingConfirmLabel="Salvando..."
-        onConfirm={confirmToggle}
-        onCancel={() => setToggleTarget(null)}
-      />
     </>
   );
 }

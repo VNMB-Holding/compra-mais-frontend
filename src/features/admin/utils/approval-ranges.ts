@@ -32,12 +32,35 @@ export function getFlowType(rule: Pick<ApprovalRuleConfig, "flowType">): Approva
   return rule.flowType || "solicitacao";
 }
 
+/** Filiais da VB Agro que podem ter alçada própria (mesma lista do backend). */
+export const BRANCH_SCOPE_CODES = [
+  "2345",
+  "2346",
+  "2363",
+  "2364",
+  "2394",
+  "2395",
+  "2396",
+  "2397",
+  "2419",
+];
+
+/**
+ * Código sob o qual as regras de uma empresa são gravadas: a própria filial quando
+ * for filial com escopo próprio, senão o código canônico da matriz (aliases incluídos).
+ */
+export function getRuleScope(code?: string | null): string {
+  const trimmed = String(code ?? "").trim();
+  if (BRANCH_SCOPE_CODES.includes(trimmed)) return trimmed;
+  return getCanonicalCompanyCode(code);
+}
+
+export function isBranchScope(code?: string | null): boolean {
+  return getRuleScope(code) !== getCanonicalCompanyCode(code);
+}
+
 export function matchesCompany(ruleCompany: string | undefined, companyCode: string): boolean {
-  if (companyCode === "TODAS") return ruleCompany === "TODAS" || !ruleCompany;
-  return (
-    ruleCompany === companyCode ||
-    getCanonicalCompanyCode(ruleCompany) === getCanonicalCompanyCode(companyCode)
-  );
+  return getRuleScope(ruleCompany) === getRuleScope(companyCode);
 }
 
 export function filterRules(
@@ -217,12 +240,12 @@ export function normalizeRulesForSave(
   companyCode: string,
   flowType: ApprovalFlowType,
 ): ApprovalRuleConfig[] {
-  const canonical = getCanonicalCompanyCode(companyCode);
+  const scope = getRuleScope(companyCode);
   return rules
     .filter((r) => matchesCompany(r.companyCode, companyCode) && getFlowType(r) === flowType)
     .map((r) => ({
       ...r,
-      companyCode: canonical,
+      companyCode: scope,
       flowType,
       level: Number(r.level) || 1,
       order: Number(r.order) || Number(r.level) || 1,

@@ -13,7 +13,6 @@ type AdminTab = "alcadas" | "empresas" | "governanca";
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>("alcadas");
-  const [companyFormOpen, setCompanyFormOpen] = useState(false);
   const [rangeFormRequest, setRangeFormRequest] = useState(0);
 
   const companiesQuery = useCompanies();
@@ -43,16 +42,10 @@ export default function AdminPage() {
           </p>
         </div>
         <div className={styles.headerActions}>
-          {activeTab === "alcadas" && companies.length > 0 && (
+          {activeTab === "alcadas" && companies.length > 0 && !workflow.inheriting && (
             <Button variant="primary" onClick={() => setRangeFormRequest((n) => n + 1)}>
               <Icon name="plus" size={16} />
               Nova faixa
-            </Button>
-          )}
-          {activeTab === "empresas" && (
-            <Button variant="primary" onClick={() => setCompanyFormOpen(true)}>
-              <Icon name="plus" size={16} />
-              Nova unidade
             </Button>
           )}
         </div>
@@ -120,9 +113,6 @@ export default function AdminPage() {
           loading={companiesQuery.isLoading}
           error={companiesQuery.error}
           onRetry={() => companiesQuery.refetch()}
-          formOpen={companyFormOpen}
-          onOpenForm={() => setCompanyFormOpen(true)}
-          onCloseForm={() => setCompanyFormOpen(false)}
         />
       )}
       {activeTab === "governanca" && <GovernanceTab />}

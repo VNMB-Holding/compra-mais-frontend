@@ -4,7 +4,9 @@ import {
   diagnoseRanges,
   filterRules,
   formatRangeLabel,
+  getRuleScope,
   groupIntoRanges,
+  isBranchScope,
   normalizeRulesForSave,
   simulateApproval,
   suggestNextMin,
@@ -37,16 +39,31 @@ describe("formatRangeLabel", () => {
   });
 });
 
+describe("getRuleScope", () => {
+  it("keeps branch codes and folds matriz aliases", () => {
+    expect(getRuleScope("2345")).toBe("2345");
+    expect(getRuleScope("vb-agro")).toBe("2313");
+    expect(getRuleScope("2313")).toBe("2313");
+    expect(getRuleScope(undefined)).toBe("TODAS");
+    expect(isBranchScope("2345")).toBe(true);
+    expect(isBranchScope("2313")).toBe(false);
+  });
+});
+
 describe("filterRules", () => {
-  it("filters by company (including canonical branches) and flow", () => {
+  it("separates matriz (with aliases) from branch-specific rules", () => {
     const rules = [
       rule({ companyCode: "2313" }),
+      rule({ companyCode: "vb-agro" }),
       rule({ companyCode: "2345" }),
       rule({ companyCode: "VNMB" }),
       rule({ companyCode: "2313", flowType: "pedido" }),
     ];
-    const result = filterRules(rules, "2313", "solicitacao");
-    expect(result.map((r) => r.companyCode)).toEqual(["2313", "2345"]);
+    expect(filterRules(rules, "2313", "solicitacao").map((r) => r.companyCode)).toEqual([
+      "2313",
+      "vb-agro",
+    ]);
+    expect(filterRules(rules, "2345", "solicitacao").map((r) => r.companyCode)).toEqual(["2345"]);
   });
 
   it("treats missing flowType as solicitacao", () => {
@@ -144,9 +161,10 @@ describe("simulateApproval", () => {
 });
 
 describe("normalizeRulesForSave", () => {
-  it("keeps only the scoped rules and canonicalizes the company", () => {
+  it("keeps only the scoped rules and canonicalizes matriz aliases", () => {
     const rules = [
-      rule({ companyCode: "2345", approverIdentifier: "  a@x.com ", approverName: "" }),
+      rule({ companyCode: "vb-agro", approverIdentifier: "  a@x.com ", approverName: "" }),
+      rule({ companyCode: "2345" }),
       rule({ companyCode: "VNMB" }),
     ];
     const result = normalizeRulesForSave(rules, "2313", "solicitacao");

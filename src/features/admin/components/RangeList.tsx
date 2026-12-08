@@ -12,6 +12,7 @@ interface RangeListProps {
   simulatedKey: string | null;
   onSelect: (key: string) => void;
   onAdd: () => void;
+  readOnly?: boolean;
 }
 
 export default function RangeList({
@@ -21,6 +22,7 @@ export default function RangeList({
   simulatedKey,
   onSelect,
   onAdd,
+  readOnly = false,
 }: RangeListProps) {
   return (
     <div className={styles.rangeList}>
@@ -68,10 +70,12 @@ export default function RangeList({
           );
         })}
       </ol>
-      <button type="button" className={styles.addRangeBtn} onClick={onAdd}>
-        <Icon name="plus" size={15} />
-        Adicionar faixa
-      </button>
+      {!readOnly && (
+        <button type="button" className={styles.addRangeBtn} onClick={onAdd}>
+          <Icon name="plus" size={15} />
+          Adicionar faixa
+        </button>
+      )}
     </div>
   );
 }

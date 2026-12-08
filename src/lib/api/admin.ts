@@ -97,21 +97,6 @@ export const adminApi = {
     return [];
   },
 
-  async createCompany(data: Omit<CompanyBranchConfig, "id">): Promise<CompanyBranchConfig> {
-    return apiClient.post<CompanyBranchConfig>("/api/admin/companies", data);
-  },
-
-  async updateCompany(
-    id: string,
-    data: Partial<CompanyBranchConfig>,
-  ): Promise<CompanyBranchConfig> {
-    return apiClient.put<CompanyBranchConfig>(`/api/admin/companies/${id}`, data);
-  },
-
-  async toggleCompanyStatus(id: string, active: boolean): Promise<CompanyBranchConfig> {
-    return this.updateCompany(id, { active });
-  },
-
   async getApprovalRules(
     companyCode?: string,
     flowType?: ApprovalFlowType,

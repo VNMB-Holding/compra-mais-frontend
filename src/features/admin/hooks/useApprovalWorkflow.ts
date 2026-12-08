@@ -5,6 +5,7 @@ import {
   filterRules,
   getFlowType,
   getRangeKey,
+  getRuleScope,
   groupIntoRanges,
   matchesCompany,
   newRuleId,
@@ -56,9 +57,17 @@ export function useApprovalWorkflow(companies: CompanyBranchConfig[]) {
     return () => window.removeEventListener("beforeunload", handler);
   }, [isDirty]);
 
-  const scopedRules = useMemo(
+  const parentCode = getCanonicalCompanyCode(companyCode);
+  const isBranch = !!companyCode && getRuleScope(companyCode) !== parentCode;
+  const ownRules = useMemo(
     () => filterRules(draft, companyCode, flowType),
     [draft, companyCode, flowType],
+  );
+  /** Filial sem regras próprias neste fluxo: mostra (só leitura) as alçadas da matriz. */
+  const inheriting = isBranch && ownRules.length === 0;
+  const scopedRules = useMemo(
+    () => (inheriting ? filterRules(draft, parentCode, flowType) : ownRules),
+    [inheriting, draft, parentCode, flowType, ownRules],
   );
   const ranges = useMemo(() => groupIntoRanges(scopedRules), [scopedRules]);
   const issues = useMemo(() => diagnoseRanges(ranges), [ranges]);
@@ -198,6 +207,27 @@ export function useApprovalWorkflow(companies: CompanyBranchConfig[]) {
     [draft, flowType, companyCode, mutate],
   );
 
+  /** Copia as alçadas da matriz para a filial, que passa a ter fluxo próprio. */
+  const customizeBranch = useCallback(() => {
+    if (!isBranch) return 0;
+    const source = filterRules(draft, parentCode, flowType);
+    mutate((prev) => [
+      ...prev,
+      ...source.map((r) => ({ ...r, id: newRuleId(), companyCode, flowType })),
+    ]);
+    return source.length;
+  }, [isBranch, draft, parentCode, flowType, companyCode, mutate]);
+
+  /** Remove as regras próprias da filial para que ela volte a herdar da matriz. */
+  const revertToInherit = useCallback(() => {
+    if (!isBranch) return;
+    mutate((prev) =>
+      prev.filter(
+        (r) => !(matchesCompany(r.companyCode, companyCode) && getFlowType(r) === flowType),
+      ),
+    );
+  }, [isBranch, companyCode, flowType, mutate]);
+
   const discard = useCallback(() => {
     setDraft(rulesQuery.data ?? []);
     setIsDirty(false);
@@ -206,7 +236,7 @@ export function useApprovalWorkflow(companies: CompanyBranchConfig[]) {
   const save = useCallback(async () => {
     const canonicalRules = normalizeRulesForSave(draft, companyCode, flowType);
     await saveMutation.mutateAsync({
-      companyCode: getCanonicalCompanyCode(companyCode),
+      companyCode: getRuleScope(companyCode),
       flowType,
       rules: canonicalRules,
     });
@@ -216,7 +246,9 @@ export function useApprovalWorkflow(companies: CompanyBranchConfig[]) {
   const companiesWithRules = useMemo(
     () =>
       companies.filter(
-        (c) => c.code !== companyCode && filterRules(draft, c.code, flowType).length > 0,
+        (c) =>
+          getRuleScope(c.code) !== getRuleScope(companyCode) &&
+          filterRules(draft, c.code, flowType).length > 0,
       ),
     [companies, companyCode, draft, flowType],
   );
@@ -232,6 +264,11 @@ export function useApprovalWorkflow(companies: CompanyBranchConfig[]) {
       setDraft(rulesQuery.data ?? []);
     },
     flowType,
+    isBranch,
+    parentCode,
+    inheriting,
+    customizeBranch,
+    revertToInherit,
     setFlowType: (type: ApprovalFlowType) => {
       setFlowType(type);
       setIsDirty(false);

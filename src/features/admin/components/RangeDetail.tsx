@@ -19,6 +19,7 @@ interface RangeDetailProps {
   onDeleteStep: (step: ApprovalRuleConfig) => void;
   onToggleStep: (step: ApprovalRuleConfig) => void;
   onMoveStep: (index: number, direction: "up" | "down") => void;
+  readOnly?: boolean;
 }
 
 export default function RangeDetail({
@@ -33,6 +34,7 @@ export default function RangeDetail({
   onDeleteStep,
   onToggleStep,
   onMoveStep,
+  readOnly = false,
 }: RangeDetailProps) {
   const steps = range.rules;
   const isPedido = flowType === "pedido";
@@ -46,24 +48,26 @@ export default function RangeDetail({
             {formatRangeLabel(range.minAmount, range.maxAmount)}
           </h3>
         </div>
-        <div className={styles.detailActions}>
-          <button type="button" className={styles.ghostBtn} onClick={onEditLimits}>
-            <Icon name="edit-01" size={14} />
-            Limites
-          </button>
-          <button type="button" className={styles.ghostBtn} onClick={onDuplicate}>
-            <Icon name="copy-01" size={14} />
-            Duplicar
-          </button>
-          <button
-            type="button"
-            className={`${styles.ghostBtn} ${styles.ghostBtnDanger}`}
-            onClick={onDelete}
-          >
-            <Icon name="trash-01" size={14} />
-            Excluir
-          </button>
-        </div>
+        {!readOnly && (
+          <div className={styles.detailActions}>
+            <button type="button" className={styles.ghostBtn} onClick={onEditLimits}>
+              <Icon name="edit-01" size={14} />
+              Limites
+            </button>
+            <button type="button" className={styles.ghostBtn} onClick={onDuplicate}>
+              <Icon name="copy-01" size={14} />
+              Duplicar
+            </button>
+            <button
+              type="button"
+              className={`${styles.ghostBtn} ${styles.ghostBtnDanger}`}
+              onClick={onDelete}
+            >
+              <Icon name="trash-01" size={14} />
+              Excluir
+            </button>
+          </div>
+        )}
       </div>
 
       {issues.length > 0 && <IssueList issues={issues} compact />}
@@ -94,65 +98,69 @@ export default function RangeDetail({
                   Nível {step.level} · {step.approverIdentifier || "sem identificador"}
                 </div>
               </div>
-              <div className={styles.stepControls}>
-                <button
-                  type="button"
-                  className={styles.iconBtn}
-                  onClick={() => onMoveStep(index, "up")}
-                  disabled={index === 0}
-                  aria-label="Mover para cima"
-                  title="Mover para cima"
-                >
-                  <Icon name="arrow-up" size={14} />
-                </button>
-                <button
-                  type="button"
-                  className={styles.iconBtn}
-                  onClick={() => onMoveStep(index, "down")}
-                  disabled={index === steps.length - 1}
-                  aria-label="Mover para baixo"
-                  title="Mover para baixo"
-                >
-                  <Icon name="arrow-down" size={14} />
-                </button>
-                <button
-                  type="button"
-                  className={styles.iconBtn}
-                  onClick={() => onToggleStep(step)}
-                  aria-label={step.active ? "Desativar nível" : "Ativar nível"}
-                  title={step.active ? "Desativar nível" : "Ativar nível"}
-                >
-                  <Icon name={step.active ? "eye" : "eye-off"} size={14} />
-                </button>
-                <button
-                  type="button"
-                  className={styles.iconBtn}
-                  onClick={() => onEditStep(step)}
-                  aria-label="Editar aprovador"
-                  title="Editar aprovador"
-                >
-                  <Icon name="edit-01" size={14} />
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
-                  onClick={() => onDeleteStep(step)}
-                  aria-label="Remover nível"
-                  title="Remover nível"
-                >
-                  <Icon name="trash-01" size={14} />
-                </button>
-              </div>
+              {!readOnly && (
+                <div className={styles.stepControls}>
+                  <button
+                    type="button"
+                    className={styles.iconBtn}
+                    onClick={() => onMoveStep(index, "up")}
+                    disabled={index === 0}
+                    aria-label="Mover para cima"
+                    title="Mover para cima"
+                  >
+                    <Icon name="arrow-up" size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.iconBtn}
+                    onClick={() => onMoveStep(index, "down")}
+                    disabled={index === steps.length - 1}
+                    aria-label="Mover para baixo"
+                    title="Mover para baixo"
+                  >
+                    <Icon name="arrow-down" size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.iconBtn}
+                    onClick={() => onToggleStep(step)}
+                    aria-label={step.active ? "Desativar nível" : "Ativar nível"}
+                    title={step.active ? "Desativar nível" : "Ativar nível"}
+                  >
+                    <Icon name={step.active ? "eye" : "eye-off"} size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.iconBtn}
+                    onClick={() => onEditStep(step)}
+                    aria-label="Editar aprovador"
+                    title="Editar aprovador"
+                  >
+                    <Icon name="edit-01" size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
+                    onClick={() => onDeleteStep(step)}
+                    aria-label="Remover nível"
+                    title="Remover nível"
+                  >
+                    <Icon name="trash-01" size={14} />
+                  </button>
+                </div>
+              )}
             </div>
           </li>
         ))}
 
-        <li className={`${styles.timelineNode} ${styles.addNode}`}>
-          <Button variant="secondary" onClick={onAddStep}>
-            <Icon name="plus" size={15} />
-            Adicionar nível
-          </Button>
-        </li>
+        {!readOnly && (
+          <li className={`${styles.timelineNode} ${styles.addNode}`}>
+            <Button variant="secondary" onClick={onAddStep}>
+              <Icon name="plus" size={15} />
+              Adicionar nível
+            </Button>
+          </li>
+        )}
 
         <li className={`${styles.timelineNode} ${styles.nodeEnd}`}>
           <span className={styles.nodeIcon}>

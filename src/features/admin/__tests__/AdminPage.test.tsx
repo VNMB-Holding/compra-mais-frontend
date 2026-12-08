@@ -27,8 +27,30 @@ vi.mock("@/lib/api/admin", () => ({
         type: "Filial",
         active: false,
       },
+      {
+        id: "c3",
+        code: "2396",
+        name: "VB AGRO NOVA LACERDA",
+        acronym: "VBN",
+        unitName: "Nova Lacerda",
+        type: "Filial",
+        active: true,
+      },
     ]),
     getApprovalRules: vi.fn(async () => [
+      {
+        id: "rb",
+        companyCode: "2396",
+        flowType: "solicitacao",
+        level: 1,
+        order: 1,
+        minAmount: 0,
+        maxAmount: null,
+        approverType: "user",
+        approverIdentifier: "carla@x.com",
+        approverName: "Carla Filial",
+        active: true,
+      },
       {
         id: "r1",
         companyCode: "2313",
@@ -58,9 +80,6 @@ vi.mock("@/lib/api/admin", () => ({
     ]),
     getApprovers: vi.fn(async () => [{ id: "ana@x.com", name: "Ana Gerente", email: "ana@x.com" }]),
     batchSaveApprovalRules: (...args: unknown[]) => batchSave(...args),
-    updateCompany: vi.fn(),
-    createCompany: vi.fn(),
-    toggleCompanyStatus: vi.fn(),
   },
 }));
 
@@ -103,11 +122,14 @@ describe("AdminPage", () => {
     expect(rules.find((r: { id: string }) => r.id === "r1").active).toBe(false);
   });
 
-  it("lists companies and filters by status", async () => {
+  it("lists companies read-only, sourced from VNMB Identity", async () => {
     renderPage();
     fireEvent.click(await screen.findByText("Empresas e filiais"));
     expect(await screen.findByText("VB AGRO FILIAL")).toBeTruthy();
-    expect(screen.getByText("Mostrando 2 de 2 unidades")).toBeTruthy();
+    expect(screen.getByText("Mostrando 3 de 3 unidades")).toBeTruthy();
+    expect(screen.getByText(/vêm do VNMB Identity/)).toBeTruthy();
+    expect(screen.queryByText("Nova unidade")).toBeNull();
+    expect(screen.queryByText("Desativar")).toBeNull();
   });
 
   it("shows the access matrix from the real route roles", async () => {
@@ -115,5 +137,16 @@ describe("AdminPage", () => {
     fireEvent.click(screen.getByText("Perfis e acessos"));
     expect(screen.getByText("Acesso por perfil")).toBeTruthy();
     expect(screen.getByText("Comprador(a)")).toBeTruthy();
+  });
+
+  it("keeps branch-specific rules out of the matriz view and save", async () => {
+    renderPage();
+    await screen.findByText("Faixa selecionada");
+    expect(screen.queryByText("Carla Filial")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Desativar nível"));
+    fireEvent.click(await screen.findByText("Salvar alterações"));
+    await waitFor(() => expect(batchSave).toHaveBeenCalled());
+    const [, rules] = batchSave.mock.calls[0];
+    expect(rules.map((r: { id: string }) => r.id).sort()).toEqual(["r1", "r2"]);
   });
 });

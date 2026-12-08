@@ -590,3 +590,35 @@
     justify-content: center;
   }
 }
+
+/* Herança de filial */
+.scopeBanner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f0fdfa;
+  color: #007d79;
+}
+.scopeText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.scopeText strong {
+  font-size: 13px;
+  color: #0f172a;
+}
+.scopeText span {
+  font-size: 12px;
+  color: #475569;
+}
+@media (max-width: 768px) {
+  .scopeBanner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
