@@ -46,3 +46,5 @@ export { default as ItemCell } from "./item-cell/ItemCell";
 export type { ItemCellProps } from "./item-cell/ItemCell";
 export { default as MarketplaceLogo } from "./marketplace-logo/MarketplaceLogo";
 export type { MarketplaceLogoProps } from "./marketplace-logo/MarketplaceLogo";
+export { default as Modal } from "./modal/Modal";
+export type { ModalProps } from "./modal/Modal";

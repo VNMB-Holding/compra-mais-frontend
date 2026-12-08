@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import Icon from "../icon/Icon";
 import styles from "./Sidebar.module.css";
 import { useAuth } from "@/hooks/useAuth";
+import { ROUTE_ROLES } from "@/lib/auth/roles";
 
 interface SidebarProps {
   isCollapsed?: boolean;
@@ -121,7 +122,7 @@ export default function Sidebar({
         </Link>
       </div>
 
-      {(user?.role === "admin" || user?.role === "gerente" || user?.role === "diretor") && (
+      {user && ROUTE_ROLES.admin.includes(user.role) && (
         <div className={styles.navSection}>
           <div className={styles.sectionTitle}>SISTEMA</div>
           <Link

@@ -1,0 +1,147 @@
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+}
+.required {
+  color: #dc2626;
+}
+.input {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  font-size: 13px;
+  color: #0f172a;
+  outline: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.input:focus {
+  border-color: #007d79;
+  box-shadow: 0 0 0 3px rgba(0, 125, 121, 0.15);
+}
+.input:disabled {
+  background: #f8fafc;
+  color: #94a3b8;
+}
+.inputError {
+  border-color: #dc2626;
+}
+.currencyField {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.currencyField .input {
+  padding-left: 34px;
+}
+.currencyPrefix {
+  position: absolute;
+  left: 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #64748b;
+  pointer-events: none;
+}
+.hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #64748b;
+}
+.error {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #dc2626;
+}
+.switchRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  cursor: pointer;
+}
+.switchRow input {
+  margin-top: 2px;
+  accent-color: #007d79;
+}
+.switchText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.switchText strong {
+  font-size: 12.5px;
+  color: #0f172a;
+}
+.switchText span {
+  font-size: 11.5px;
+  color: #64748b;
+}
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f1f5f9;
+}
+.segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.segment:hover {
+  color: #0f172a;
+}
+.segmentActive {
+  background: #ffffff;
+  color: #007d79;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+.toggleLink {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: #007d79;
+  cursor: pointer;
+}
+.toggleLink:hover {
+  text-decoration: underline;
+}
+@media (max-width: 520px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+}
