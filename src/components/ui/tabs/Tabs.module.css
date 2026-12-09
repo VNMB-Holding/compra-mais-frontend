@@ -31,7 +31,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: var(--primary, #0d9488);
+  background: var(--primary, #007d79);
   border-radius: 2px 2px 0 0;
   transform: scaleX(0);
   transform-origin: left center;
@@ -46,7 +46,7 @@
 }
 .badgeActive {
   background: var(--primary-light, #e6f2f2);
-  color: var(--primary, #0d9488);
+  color: var(--primary-strong, #00635f);
   padding: 2px 6px;
   border-radius: 10px;
   font-size: 11px;
@@ -56,7 +56,7 @@
 }
 .badgeInactive {
   background: var(--bg-color, #f1f5f9);
-  color: var(--text-muted, #64748b);
+  color: #475569;
   padding: 2px 6px;
   border-radius: 10px;
   font-size: 11px;

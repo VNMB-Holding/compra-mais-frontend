@@ -8,6 +8,7 @@ import {
   PieChart,
   Select,
   Icon,
+  KpiCard,
   Loading,
   ExportButton,
   ChartSkeleton,
@@ -281,10 +282,6 @@ export default function EconomiaPage() {
       economiaPct: apiData?.kpis?.economiaPct || "0,0%",
       economiaPotencial: economiaPotencialDisplay,
       negociacoesCount: apiData?.kpis?.negociacoesCount || String(suppliersData.length || 0),
-      trendEconomia: "Economia efetiva sobre compras negociadas",
-      trendEconPct: "vs. orçamento inicial da demanda",
-      trendPotencial: "Projeção com equalização total de RFQs",
-      trendNegociacoes: "Fornecedores cadastrados envolvidos",
     };
   }, [apiData, totals.economiaGerada, suppliersData.length]);
 
@@ -382,81 +379,34 @@ export default function EconomiaPage() {
       </div>
 
       <div className={styles.kpiGrid}>
-        <div className={styles.kpiCard}>
-          <div className={styles.kpiHeader}>
-            <span className={styles.kpiTitle}>Economia realizada (Saving)</span>
-            <div
-              className={styles.kpiIconBox}
-              style={{ backgroundColor: "#e6f7ed", color: "#16a34a" }}
-            >
-              <span style={{ fontWeight: "bold" }}>$</span>
-            </div>
-          </div>
-          <div>
-            <h3 className={styles.kpiValue}>{kpis.economiaGerada}</h3>
-            <div className={styles.kpiTrend}>
-              <span className={styles.trendGreen}>{kpis.trendEconomia}</span>
-              <span className={styles.trendGray}>no período</span>
-            </div>
-          </div>
-        </div>
-
-        <div className={styles.kpiCard}>
-          <div className={styles.kpiHeader}>
-            <span className={styles.kpiTitle}>% Médio de economia</span>
-            <div
-              className={styles.kpiIconBox}
-              style={{ backgroundColor: "#e0f2fe", color: "#0284c7" }}
-            >
-              <span style={{ fontWeight: "bold" }}>%</span>
-            </div>
-          </div>
-          <div>
-            <h3 className={styles.kpiValue}>{kpis.economiaPct}</h3>
-            <div className={styles.kpiTrend}>
-              <span className={styles.trendGray}>{kpis.trendEconPct}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className={styles.kpiCard}>
-          <div className={styles.kpiHeader}>
-            <span className={styles.kpiTitle}>Economia potencial projetada</span>
-            <div
-              className={styles.kpiIconBox}
-              style={{ backgroundColor: "#f0fdf4", color: "#15803d" }}
-            >
-              <Icon name="target-05" size={16} />
-            </div>
-          </div>
-          <div>
-            <h3 className={styles.kpiValue}>{kpis.economiaPotencial}</h3>
-            <div className={styles.kpiTrend}>
-              <span className={styles.trendGreen} style={{ color: "#00a39e" }}>
-                {kpis.trendPotencial}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className={styles.kpiCard}>
-          <div className={styles.kpiHeader}>
-            <span className={styles.kpiTitle}>Negociações realizadas</span>
-            <div
-              className={styles.kpiIconBox}
-              style={{ backgroundColor: "#f8fafc", color: "#475569" }}
-            >
-              <Icon name="hand" size={16} />
-            </div>
-          </div>
-          <div>
-            <h3 className={styles.kpiValue}>{kpis.negociacoesCount}</h3>
-            <div className={styles.kpiTrend}>
-              <span className={styles.trendGreen}>{kpis.trendNegociacoes}</span>
-              <span className={styles.trendGray}>vs. período anterior</span>
-            </div>
-          </div>
-        </div>
+        <KpiCard
+          title="Economia realizada"
+          value={kpis.economiaGerada}
+          icon="bank-note-01"
+          description="Em compras já negociadas no período"
+          loading={loading}
+        />
+        <KpiCard
+          title="Economia média"
+          value={kpis.economiaPct}
+          icon="percent-01"
+          description="Comparada ao orçamento inicial da demanda"
+          loading={loading}
+        />
+        <KpiCard
+          title="Economia potencial projetada"
+          value={kpis.economiaPotencial}
+          icon="target-05"
+          description="Se todas as RFQs forem equalizadas"
+          loading={loading}
+        />
+        <KpiCard
+          title="Negociações realizadas"
+          value={kpis.negociacoesCount}
+          icon="hand"
+          description="Com fornecedores cadastrados"
+          loading={loading}
+        />
       </div>
 
       <div className={styles.middleGrid}>

@@ -4,7 +4,7 @@ export const dashboardTour: TourDefinition = {
   id: "dashboard-intro",
   steps: [
     {
-      target: '[data-tour="hero-banner"]',
+      target: '[data-tour="dashboard-header"]',
       title: "Bem-vindo ao Compra+",
       description:
         "Este é o seu painel de controle. Aqui você acompanha KPIs, cotações urgentes e a performance de compras de todas as empresas do grupo.",

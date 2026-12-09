@@ -22,11 +22,11 @@
   transform: scale(0.97) !important;
 }
 .primary {
-  background-color: var(--primary, #0d9488);
+  background-color: var(--primary, #007d79);
   color: white;
 }
 .primary:hover {
-  background-color: var(--primary, #0d9488);
+  background-color: var(--primary, #007d79);
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(0, 125, 121, 0.28);
 }
@@ -41,7 +41,7 @@
   transform: translateY(-1px);
 }
 .danger {
-  background-color: #ef4444;
+  background-color: #dc2626;
   color: white;
 }
 .danger:hover {

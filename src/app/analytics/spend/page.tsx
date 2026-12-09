@@ -8,6 +8,7 @@ import {
   PieChart,
   Select,
   Icon,
+  KpiCard,
   Loading,
   ExportButton,
   ChartSkeleton,
@@ -211,10 +212,6 @@ export default function SpendPage() {
       economiaPotencial: apiData?.kpis?.economiaPotencial || formatCurrency(totalEcon),
       pedidosEmitidos: apiData?.kpis?.pedidosEmitidos || "0",
       fornecedoresAtivos: apiData?.kpis?.fornecedoresAtivos || "0",
-      trendSpend: "Filtro ativo no servidor",
-      trendEconomia: "Oportunidade de saving sobre o spend atual",
-      trendPedidos: "Emitidos no período",
-      trendFornecedores: "Ativos na base",
     };
   }, [apiData]);
 
@@ -309,80 +306,34 @@ export default function SpendPage() {
       </div>
 
       <div className={styles.kpiGrid}>
-        <div className={styles.kpiCard}>
-          <div className={styles.kpiHeader}>
-            <span className={styles.kpiTitle}>Spend total</span>
-            <div
-              className={styles.kpiIconBox}
-              style={{ backgroundColor: "#e6f7ed", color: "#16a34a" }}
-            >
-              <span style={{ fontWeight: "bold" }}>$</span>
-            </div>
-          </div>
-          <div>
-            <h3 className={styles.kpiValue}>{kpis.spendTotal}</h3>
-            <div className={styles.kpiTrend}>
-              <span className={styles.trendGreen}>{kpis.trendSpend}</span>
-              <span className={styles.trendGray}>vs. período anterior</span>
-            </div>
-          </div>
-        </div>
-
-        <div className={styles.kpiCard}>
-          <div className={styles.kpiHeader}>
-            <span className={styles.kpiTitle}>Economia potencial estimada</span>
-            <div
-              className={styles.kpiIconBox}
-              style={{ backgroundColor: "#e0f2fe", color: "#0284c7" }}
-            >
-              <Icon name="line-chart-up-01" size={16} />
-            </div>
-          </div>
-          <div>
-            <h3 className={styles.kpiValue}>{kpis.economiaPotencial}</h3>
-            <div className={styles.kpiTrend}>
-              <span className={styles.trendGray}>{kpis.trendEconomia}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className={styles.kpiCard}>
-          <div className={styles.kpiHeader}>
-            <span className={styles.kpiTitle}>Pedidos emitidos</span>
-            <div
-              className={styles.kpiIconBox}
-              style={{ backgroundColor: "#f0fdf4", color: "#15803d" }}
-            >
-              <Icon name="clipboard-check" size={16} />
-            </div>
-          </div>
-          <div>
-            <h3 className={styles.kpiValue}>{kpis.pedidosEmitidos}</h3>
-            <div className={styles.kpiTrend}>
-              <span className={styles.trendGreen}>{kpis.trendPedidos}</span>
-              <span className={styles.trendGray}>vs. período anterior</span>
-            </div>
-          </div>
-        </div>
-
-        <div className={styles.kpiCard}>
-          <div className={styles.kpiHeader}>
-            <span className={styles.kpiTitle}>Fornecedores ativos</span>
-            <div
-              className={styles.kpiIconBox}
-              style={{ backgroundColor: "#f8fafc", color: "#475569" }}
-            >
-              <Icon name="users-01" size={16} />
-            </div>
-          </div>
-          <div>
-            <h3 className={styles.kpiValue}>{kpis.fornecedoresAtivos}</h3>
-            <div className={styles.kpiTrend}>
-              <span className={styles.trendGreen}>{kpis.trendFornecedores}</span>
-              <span className={styles.trendGray}>vs. período anterior</span>
-            </div>
-          </div>
-        </div>
+        <KpiCard
+          title="Spend total"
+          value={kpis.spendTotal}
+          icon="bank-note-01"
+          description="Nos filtros selecionados"
+          loading={loading}
+        />
+        <KpiCard
+          title="Economia potencial estimada"
+          value={kpis.economiaPotencial}
+          icon="line-chart-up-01"
+          description="Saving possível sobre o spend atual"
+          loading={loading}
+        />
+        <KpiCard
+          title="Pedidos emitidos"
+          value={kpis.pedidosEmitidos}
+          icon="clipboard-check"
+          description="No período selecionado"
+          loading={loading}
+        />
+        <KpiCard
+          title="Fornecedores ativos"
+          value={kpis.fornecedoresAtivos}
+          icon="users-01"
+          description="Com cadastro ativo"
+          loading={loading}
+        />
       </div>
 
       <div className={styles.middleGrid}>

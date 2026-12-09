@@ -54,7 +54,7 @@
 .searchPlaceholder {
   font-size: 12px !important;
   font-weight: 500;
-  color: #94a3b8 !important;
+  color: #64748b !important;
   margin-left: 8px;
   flex: 1;
   display: flex;
@@ -62,9 +62,9 @@
   justify-content: space-between;
 }
 .searchShortcut {
-  font-size: 10px !important;
-  font-weight: 800;
-  color: #94a3b8;
+  font-size: 11px !important;
+  font-weight: 700;
+  color: #64748b;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   padding: 1px 5px;

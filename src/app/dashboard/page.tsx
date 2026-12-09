@@ -126,6 +126,8 @@ export default function DashboardPage() {
   }, [fetchData]);
 
   const firstName = user?.name?.split(" ")[0] || "Usuário";
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
   const { startTour, isTourCompleted } = useTour();
 
   useEffect(() => {
@@ -207,12 +209,11 @@ export default function DashboardPage() {
 
   return (
     <div className={styles.viewDashboard}>
-      <div className={styles.pageHeaderSimple}>
+      <div className={styles.pageHeaderSimple} data-tour="dashboard-header">
         <div>
           <h1>
-            Bom dia, {firstName}.
+            {greeting}, {firstName}.
           </h1>
-          <p>Aqui está o panorama das suas operações de suprimentos hoje.</p>
         </div>
         <div style={{ minWidth: 260 }} data-tour="company-filter">
           <Select
@@ -221,20 +222,6 @@ export default function DashboardPage() {
             onChange={setSelectedCompanyId}
             icon="building-07"
           />
-        </div>
-      </div>
-
-      <div className={styles.heroBanner} data-tour="hero-banner">
-        <div className={styles.heroContent}>
-          <h2>
-            Conectamos negócios.
-            <br />
-            Potencializamos <strong>resultados.</strong>
-          </h2>
-          <p>
-            Uma plataforma inteligente para compras estratégicas
-            <br />e conexões que geram valor para o seu negócio.
-          </p>
         </div>
       </div>
 
@@ -300,11 +287,10 @@ export default function DashboardPage() {
           <div data-tour="economy-chart">
             <Card className={styles.chartCard}>
               <div className={styles.cardHeader}>
-                <h4>Evolução de Economia (Savings)</h4>
-                <span className={styles.subtitle}>Histórico mensal de economia gerada</span>
+                <h2>Economia por mês</h2>
               </div>
               <div className={styles.chartValue}>
-                <h3>{formatCurrency(totalEconomyValue)}</h3>
+                <p className={styles.chartTotal}>{formatCurrency(totalEconomyValue)}</p>
                 {lastEconomy && (
                   <span className={styles.chartPeriodMeta}>
                     Mês recente ({lastEconomy.name}):{" "}
@@ -322,7 +308,7 @@ export default function DashboardPage() {
                 className={styles.cardLink}
                 onClick={() => router.push("/analytics/economia")}
               >
-                Ver análise detalhada de savings <Icon name="arrow-right" size={16} />
+                Ver análise de economia <Icon name="arrow-right" size={16} />
               </button>
             </Card>
           </div>
@@ -333,8 +319,7 @@ export default function DashboardPage() {
         ) : (
           <Card className={styles.chartCard}>
             <div className={styles.cardHeader}>
-              <h4>Demandas por Almoxarifado</h4>
-              <span className={styles.subtitle}>Volume por local de estoque</span>
+              <h2>Demandas por almoxarifado</h2>
             </div>
             <div className={styles.donutChartContainer}>
               <div className={styles.donutGraphicBox}>

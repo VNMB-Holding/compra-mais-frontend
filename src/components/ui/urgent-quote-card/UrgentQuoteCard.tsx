@@ -32,7 +32,7 @@ export default function UrgentQuoteCard({ quote, onAction }: UrgentQuoteCardProp
       <div className={styles.cardHeader}>
         <div className={styles.headerRow}>
           <div>
-            <h4>Cotação mais urgente</h4>
+            <h2>Cotação mais urgente</h2>
             <span className={styles.subtitle}>Prazo mais próximo de encerramento</span>
           </div>
           <Badge

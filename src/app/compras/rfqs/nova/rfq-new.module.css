@@ -716,11 +716,11 @@ textarea.formControl {
 .policyNotice {
   margin-top: 8px;
   padding: 8px 12px;
-  background: #f1f5f9;
+  background: #f0f7f7;
+  border: 1px solid #b3d8d7;
   border-radius: 6px;
   font-size: 13px;
   color: #334155;
-  border-left: 3px solid #007d79;
   display: flex;
   align-items: center;
   gap: 8px;

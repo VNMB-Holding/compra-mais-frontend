@@ -36,10 +36,6 @@ export default function KpiCard({
   if (loading) {
     return (
       <Card className={styles.kpiCard}>
-        <div className={styles.iconWrapper} style={{ background: "transparent", padding: 0 }}>
-          <Skeleton variant="rectangular" width={32} height={32} style={{ borderRadius: 7 }} />
-        </div>
-
         <div className={styles.content}>
           <Skeleton variant="text" width="55%" height={13} style={{ marginBottom: 4 }} />
           <Skeleton variant="title" width="40%" height={22} style={{ marginBottom: 4 }} />
@@ -60,13 +56,12 @@ export default function KpiCard({
       className={`${styles.kpiCard} ${handleClick ? styles.clickableCard : ""}`}
       onClick={handleClick}
     >
-      <div className={styles.iconWrapper}>
-        <Icon name={icon} />
-      </div>
-
       <div className={styles.content}>
-        <span className={styles.title}>{title}</span>
-        <h3 className={styles.value}>{value}</h3>
+        <span className={styles.title}>
+          <Icon name={icon} size={14} className={styles.titleIcon} />
+          {title}
+        </span>
+        <p className={styles.value}>{value}</p>
 
         {description && <span className={styles.description}>{description}</span>}
 

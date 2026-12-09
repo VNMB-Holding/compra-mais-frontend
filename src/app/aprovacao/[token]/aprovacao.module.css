@@ -284,9 +284,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  border-left: 4px solid var(--primary, #007d79);
+  background: #f0f7f7;
+  border: 1px solid #b3d8d7;
   padding: 14px 16px;
   border-radius: 8px;
   margin-bottom: 20px;
@@ -321,8 +320,7 @@
   align-items: flex-start;
   gap: 12px;
   background: #fffbeb;
-  border: 1px solid #fef3c7;
-  border-left: 4px solid #d97706;
+  border: 1px solid #fcd34d;
   padding: 14px 16px;
   border-radius: 8px;
   margin-bottom: 20px;

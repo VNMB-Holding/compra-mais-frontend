@@ -509,8 +509,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 14px 10px 16px;
-  border: 1px solid #99f6e4;
-  border-left: 4px solid #007d79;
+  border: 1px solid #007d79;
   border-radius: 10px;
   background: #ffffff;
   box-shadow: 0 12px 32px -10px rgba(15, 23, 42, 0.25);

@@ -89,7 +89,7 @@
 }
 
 .sectionTitle {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--text-muted, #94a3b8);
   margin-bottom: 6px;
@@ -142,7 +142,7 @@
 
 .navItem.active {
   background-color: var(--primary-light, #e6f2f2);
-  color: var(--primary, #007d79);
+  color: var(--primary-strong, #00635f);
   font-weight: 600;
 }
 
@@ -238,7 +238,7 @@
   color: var(--text-main);
 }
 .helpText span {
-  color: var(--primary);
+  color: var(--primary-strong, #00635f);
   font-weight: 500;
 }
 
@@ -266,7 +266,7 @@
   color: var(--text-main);
 }
 .userInfo span {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-muted);
 }
 
