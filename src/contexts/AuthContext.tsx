@@ -253,8 +253,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    if (!meRoles || meRoles.length === 0) meRoles = ["Admin"];
-    if (!meScopes || meScopes.length === 0) meScopes = ["read", "write", "admin"];
+    // Sem papéis no Identity o usuário fica como solicitante (mapApiRole), nunca como admin.
+    if (!meRoles) meRoles = [];
+    if (!meScopes) meScopes = [];
 
     let tenantName: string | undefined = backendUser.tenant_name;
     let availableTenants =

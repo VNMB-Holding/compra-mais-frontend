@@ -36,6 +36,7 @@ function TestConsumer() {
       <span data-testid="loading">{String(isLoading)}</span>
       <span data-testid="auth">{String(isAuthenticated)}</span>
       <span data-testid="user">{user ? `${user.name}|${user.tenantName}` : "none"}</span>
+      <span data-testid="role">{user?.role ?? "none"}</span>
       <button onClick={() => login("a@b.com", "123")}>Login</button>
       <button onClick={() => faceLogin("img-data", "a@b.com")}>FaceLogin</button>
       <button onClick={() => logout()}>Logout</button>
@@ -140,6 +141,8 @@ describe("AuthContext & useAuth", () => {
     });
     expect(screen.getByTestId("user").textContent).toBe("João|Unidade 1");
     expect(screen.getByTestId("auth").textContent).toBe("true");
+    // Usuário sem papéis no Identity não pode virar admin.
+    expect(screen.getByTestId("role").textContent).toBe("solicitante");
 
     await act(async () => {
       screen.getByText("FaceLogin").click();
