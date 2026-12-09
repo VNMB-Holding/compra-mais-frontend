@@ -20,6 +20,8 @@ import { COMPANY_BRANCHES, findCompanyBranch } from "@/lib/constants/companies";
 import { isPuraFeUser } from "@/lib/utils/tenant";
 import { CATEGORY_LABEL_MAP } from "@/lib/utils/category-icon";
 import { ApprovalModal } from "@/components";
+import ObraQuestion from "@/components/obras/ObraQuestion";
+import QuickCreateObraModal from "@/components/obras/QuickCreateObraModal";
 import { itemsApi, CatalogItem } from "@/lib/api/items";
 import { GEOAPIFY_API_KEY } from "@/config/env";
 import { parseItemDescription, detectMarketplaceFromUrl } from "@/lib/utils/item-description";
@@ -103,6 +105,7 @@ export default function NovaSolicitacaoPage() {
         if (data.requesterName) setRequester(data.requesterName);
         if (data.obraName) setDepartment(data.obraName);
         if (data.obraId) setObraId(data.obraId);
+        setIsObra(Boolean(data.obraId || data.isObra));
         if (data.notes) setJustification(data.notes);
         if (data.companyCode) setTargetTenantId(data.companyCode);
         if (data.corporateStockLocation) setDeliveryLocation(data.corporateStockLocation);
@@ -181,6 +184,36 @@ export default function NovaSolicitacaoPage() {
   const [deliveryLocation, setDeliveryLocation] = useState("");
   const [obrasList, setObrasList] = useState<Obra[]>([]);
   const [obraId, setObraId] = useState(initialObraId);
+  const [isObra, setIsObra] = useState<boolean | null>(initialObraId ? true : null);
+  const [showQuickObra, setShowQuickObra] = useState(false);
+
+  const obraOptions = useMemo(
+    () =>
+      obrasList
+        .filter((o) => o.status !== "Pausada" && o.status !== "Concluida")
+        .map((o) => ({ label: `${o.code} — ${o.name}`, value: o.id })),
+    [obrasList],
+  );
+
+  const handleSelectObra = (val: string, list: Obra[] = obrasList) => {
+    setObraId(val);
+    const found = list.find((o) => o.id === val);
+    if (found?.deliveryAddress) {
+      setDeliveryLocation((prev) => (prev.trim() ? prev : found.deliveryAddress || ""));
+    }
+  };
+
+  const handleObraCreated = (obra: Obra) => {
+    const next = [obra, ...obrasList.filter((o) => o.id !== obra.id)];
+    setObrasList(next);
+    handleSelectObra(obra.id, next);
+    setShowQuickObra(false);
+    toast({
+      variant: "success",
+      title: "Obra cadastrada",
+      message: `${obra.code ? `${obra.code} — ` : ""}${obra.name} foi criada e vinculada à solicitação.`,
+    });
+  };
 
   useEffect(() => {
     obrasApi
@@ -301,6 +334,15 @@ export default function NovaSolicitacaoPage() {
   const createMutation = useCreatePurchaseRequest();
 
   const handleSubmit = async (asDraft = false) => {
+    if (!asDraft && isObra && !obraId) {
+      toast({
+        variant: "warning",
+        title: "Obra obrigatória",
+        message: "Compras de obra precisam estar vinculadas a uma obra. Selecione ou cadastre a obra.",
+      });
+      setCurrentStep(1);
+      return;
+    }
     if (asDraft) {
       setSavingDraft(true);
     } else {
@@ -329,8 +371,9 @@ export default function NovaSolicitacaoPage() {
       const payload = {
         tenantId: selectedCompanyCode,
         companyCode: selectedCompanyCode,
-        obraId: obraId || undefined,
-        obraName: obrasList.find((o) => o.id === obraId)?.name || undefined,
+        isObra: isObra === true,
+        obraId: isObra ? obraId || null : null,
+        obraName: isObra ? obrasList.find((o) => o.id === obraId)?.name || undefined : undefined,
         description: title,
         requesterId: user?.id,
         requesterName: requester || user?.name || user?.email,
@@ -411,6 +454,15 @@ export default function NovaSolicitacaoPage() {
           onClose={() => setShowApprovalModal(false)}
         />
       )}
+
+      <QuickCreateObraModal
+        open={showQuickObra}
+        companyCode={targetTenantId}
+        companyLabel={selectedTenantName}
+        defaultAddress={deliveryLocation}
+        onClose={() => setShowQuickObra(false)}
+        onCreated={handleObraCreated}
+      />
 
       <button className={styles.backBtn} onClick={() => router.push("/compras/solicitacoes")}>
         <Icon name="chevron-left" /> Voltar para Solicitações
@@ -504,6 +556,54 @@ export default function NovaSolicitacaoPage() {
                       icon="building-01"
                       placeholder="Selecione a empresa para a qual a compra se destina..."
                     />
+                  </div>
+                )}
+
+                <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                  <ObraQuestion
+                    value={isObra}
+                    onChange={(val) => {
+                      setIsObra(val);
+                      if (!val) setObraId("");
+                    }}
+                  />
+                </div>
+
+                {isObra && (
+                  <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                    <label>
+                      Obra <span className="required-asterisk">*</span>
+                    </label>
+                    <div className={styles.obraRow}>
+                      <Select
+                        options={obraOptions}
+                        value={obraId}
+                        onChange={(val) => handleSelectObra(val)}
+                        icon="building-05"
+                        placeholder={
+                          obraOptions.length > 0
+                            ? "Selecione a obra..."
+                            : "Nenhuma obra ativa cadastrada. Cadastre uma nova obra."
+                        }
+                      />
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => {
+                          if (!targetTenantId) {
+                            toast({
+                              variant: "warning",
+                              title: "Atenção",
+                              message: "Selecione a empresa destino antes de cadastrar a obra.",
+                            });
+                            return;
+                          }
+                          setShowQuickObra(true);
+                        }}
+                      >
+                        <Icon name="plus" size={16} /> Nova obra
+                      </Button>
+                    </div>
                   </div>
                 )}
 
@@ -911,26 +1011,6 @@ export default function NovaSolicitacaoPage() {
                 </div>
 
                 <div className={styles.formRow}>
-                  <div className={styles.formGroup} style={{ flex: 1 }}>
-                    <label>Obra</label>
-                    <Select
-                      options={obrasList
-                        .filter((o) => o.status !== "Pausada" && o.status !== "Concluida")
-                        .map((o) => ({ label: `${o.code} — ${o.name}`, value: o.id }))}
-                      value={obraId}
-                      onChange={(val) => {
-                        setObraId(val);
-                        const found = obrasList.find((o) => o.id === val);
-                        if (found?.deliveryAddress && !deliveryLocation.trim()) {
-                          setDeliveryLocation(found.deliveryAddress);
-                        }
-                      }}
-                      placeholder="Selecione a obra (opcional)"
-                    />
-                  </div>
-                </div>
-
-                <div className={styles.formRow}>
                   <div className={styles.formGroup} style={{ flex: 2 }}>
                     <label>
                       Local de entrega / Planta <span className="required-asterisk">*</span>
@@ -1040,6 +1120,22 @@ export default function NovaSolicitacaoPage() {
                           variant: "warning",
                           title: "Atenção",
                           message: "Por favor, selecione a área requisitante.",
+                        });
+                        return;
+                      }
+                      if (isObra === null) {
+                        toast({
+                          variant: "warning",
+                          title: "Atenção",
+                          message: "Informe se esta compra é para uma obra.",
+                        });
+                        return;
+                      }
+                      if (isObra && !obraId) {
+                        toast({
+                          variant: "warning",
+                          title: "Obra obrigatória",
+                          message: "Selecione a obra desta compra ou cadastre uma nova em \"Nova obra\".",
                         });
                         return;
                       }
@@ -1183,6 +1279,12 @@ export default function NovaSolicitacaoPage() {
                   <strong>{selectedTenantName}</strong>
                 </dd>
               </div>
+              {isObra && (
+                <div>
+                  <dt>Obra</dt>
+                  <dd>{obrasList.find((o) => o.id === obraId)?.name || "Selecione a obra"}</dd>
+                </div>
+              )}
               <div>
                 <dt>Área</dt>
                 <dd>{department}</dd>

@@ -100,7 +100,8 @@ export default function SolicitarNovaObraTab({
         <p style={{ color: "#475569", margin: "0 0 18px", lineHeight: 1.5 }}>
           Seu pedido para abertura da obra <strong>{suggestedName}</strong> recebeu o protocolo{" "}
           <strong>{createdCode}</strong> e foi enviado por e-mail para a equipe de compras.
-          Aguarde a aprovação da compradora para iniciar as solicitações de compra nesta obra.
+          Você já pode abrir a solicitação de compra escolhendo esta obra: ela fica aguardando e é
+          enviada para aprovação assim que a compradora aprovar a obra.
         </p>
         <div className={styles.successActions}>
           {onViewMyRequests && (

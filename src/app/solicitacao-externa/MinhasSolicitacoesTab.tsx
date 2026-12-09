@@ -317,8 +317,11 @@ export default function MinhasSolicitacoesTab({
           })}
           {filteredRequests.map((pr) => {
             const displayCode = pr.code || pr.corporateCode || `#${pr.id.slice(0, 8)}`;
-            const statusLabel = STATUS_MAP[pr.status] || pr.status;
-            const badgeVariant = getStatusBadgeVariant(pr.status);
+            const awaitingObra = pr.status === "Draft" && !!pr.pendingObraRequestId;
+            const statusLabel = awaitingObra
+              ? "Aguardando obra"
+              : STATUS_MAP[pr.status] || pr.status;
+            const badgeVariant = awaitingObra ? "warning" : getStatusBadgeVariant(pr.status);
             const dateStr = pr.createdAt
               ? new Date(pr.createdAt).toLocaleDateString("pt-BR", {
                   day: "2-digit",

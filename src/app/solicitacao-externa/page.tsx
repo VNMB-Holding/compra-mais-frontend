@@ -19,6 +19,8 @@ import { isPuraFeUser } from "@/lib/utils/tenant";
 import MinhasSolicitacoesTab from "./MinhasSolicitacoesTab";
 import SolicitarNovaObraTab from "./SolicitarNovaObraTab";
 import { obrasApi, Obra, ObraCreationRequest } from "@/lib/api/obras";
+import ObraQuestion from "@/components/obras/ObraQuestion";
+import PendingObraNotice from "@/components/obras/PendingObraNotice";
 
 interface ItemDemanda {
   id: number;
@@ -183,7 +185,9 @@ export default function SolicitacaoExternaPage() {
   const [setor, setSetor] = useState("Administracao");
   const [empresaCode, setEmpresaCode] = useState("");
   const [obrasList, setObrasList] = useState<Obra[]>([]);
+  // Valor do select de obra: id da obra ou "req:<id>" para uma obra solicitada ainda em aprovação
   const [obraId, setObraId] = useState("");
+  const [isObra, setIsObra] = useState<boolean | null>(null);
   const isPuraFe = useMemo(() => isPuraFeUser(user) || empresaCode === "PURAFE", [user, empresaCode]);
   const activeCompanyCode = useMemo(() => {
     if (isPuraFe) return "PURAFE";
@@ -265,6 +269,7 @@ export default function SolicitacaoExternaPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [protocoloGerado, setProtocoloGerado] = useState<string | null>(null);
+  const [awaitingObra, setAwaitingObra] = useState(false);
   const [activeSearchItemId, setActiveSearchItemId] = useState<number | null>(null);
   const [suggestedItems, setSuggestedItems] = useState<CatalogItem[]>([]);
   const [loadingSearchItemId, setLoadingSearchItemId] = useState<number | null>(null);
@@ -527,6 +532,23 @@ export default function SolicitacaoExternaPage() {
       });
       return;
     }
+    if (isObra === null) {
+      toast({
+        variant: "warning",
+        title: "Informe se é para obra",
+        message: "Responda se esta compra é para uma obra.",
+      });
+      return;
+    }
+    if (isObra && !obraId) {
+      toast({
+        variant: "warning",
+        title: "Obra obrigatória",
+        message:
+          "Selecione a obra desta compra. Se ela ainda não existe, use \"Solicitar criação de nova obra\" e depois escolha-a aqui.",
+      });
+      return;
+    }
 
     if (!titulo.trim()) {
       toast({
@@ -607,8 +629,10 @@ export default function SolicitacaoExternaPage() {
         corporateRequester: `${solicitanteNome.trim()} (${solicitanteWhats.trim()}${solicitanteEmail ? ` - ${solicitanteEmail.trim()}` : ""})`,
         notes: notasFinais || undefined,
         companyCode: empresaCode,
-        obraId: obraId || undefined,
-        obraName: selectedObra?.name || undefined,
+        isObra: isObra === true,
+        obraId: isObra && selectedObra ? selectedObra.id : undefined,
+        obraName: isObra ? selectedObra?.name || selectedPendingObra?.suggestedName || undefined : undefined,
+        pendingObraRequestId: isObra && selectedPendingObra ? selectedPendingObra.id : undefined,
         estimatedBudget: totalEstimado,
         status: "AwaitingApproval",
         requesterName: solicitanteNome.trim(),
@@ -644,6 +668,7 @@ export default function SolicitacaoExternaPage() {
         throw new Error("O servidor não retornou o código da solicitação criada.");
       }
       setItens(itensComCatalogo);
+      setAwaitingObra(res?.status === "Draft" && !!res?.pendingObraRequestId);
       setProtocoloGerado(code);
       toast({
         variant: "success",
@@ -685,6 +710,9 @@ export default function SolicitacaoExternaPage() {
     setJustificativa("");
     setDataDesejada("");
     setEmpresaCode("");
+    setIsObra(null);
+    setObraId("");
+    setAwaitingObra(false);
     setItens([
       { id: 1, descricao: "", quantidade: 1, unidade: "UN", valorEstimado: 0, linkReferencia: "" },
     ]);
@@ -727,8 +755,9 @@ export default function SolicitacaoExternaPage() {
               <span>Sua solicitação de compra foi registrada com sucesso.</span>
               <span className={styles.extraText}>
                 {" "}
-                Nossa equipe irá receber sua demanda, validar o pedido e cotar com os melhores
-                fornecedores.
+                {awaitingObra
+                  ? "Ela ficará aguardando a aprovação da nova obra e será enviada para aprovação automaticamente assim que a obra for aprovada."
+                  : "Nossa equipe irá receber sua demanda, validar o pedido e cotar com os melhores fornecedores."}
               </span>
             </p>
 
@@ -827,11 +856,24 @@ export default function SolicitacaoExternaPage() {
     );
   }
 
+  const PENDING_OBRA_PREFIX = "req:";
   const selectedObra = obrasList.find((o) => o.id === obraId);
-  const obraOptions = obrasList.map((o) => ({
-    label: `${o.code} — ${o.name}`,
-    value: o.id,
-  }));
+  const pendingObraRequests = myObraRequests.filter(
+    (r) => r.status === "Pending" && (!empresaCode || r.companyCode === empresaCode),
+  );
+  const selectedPendingObra = obraId.startsWith(PENDING_OBRA_PREFIX)
+    ? pendingObraRequests.find((r) => `${PENDING_OBRA_PREFIX}${r.id}` === obraId)
+    : undefined;
+  const obraOptions = [
+    ...obrasList.map((o) => ({
+      label: `${o.code} — ${o.name}`,
+      value: o.id,
+    })),
+    ...pendingObraRequests.map((r) => ({
+      label: `${r.code} — ${r.suggestedName} (aguardando aprovação)`,
+      value: `${PENDING_OBRA_PREFIX}${r.id}`,
+    })),
+  ];
 
   const branchOptions = COMPANY_BRANCHES.map((b) => ({
     label: `${b.name} (${b.acronym})`,
@@ -1052,7 +1094,20 @@ export default function SolicitacaoExternaPage() {
               </div>
 
               <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-                <label>Obra</label>
+                <ObraQuestion
+                  value={isObra}
+                  onChange={(val) => {
+                    setIsObra(val);
+                    if (!val) setObraId("");
+                  }}
+                />
+              </div>
+
+              {isObra && (
+              <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                <label>
+                  Obra <span className={styles.requiredAsterisk}>*</span>
+                </label>
                 <Select
                   options={obraOptions}
                   value={obraId}
@@ -1063,7 +1118,7 @@ export default function SolicitacaoExternaPage() {
                       setLocalEntrega(found.deliveryAddress);
                     }
                   }}
-                  placeholder={obraOptions.length > 0 ? "Selecione a obra (opcional)" : "Nenhuma obra cadastrada para esta unidade"}
+                  placeholder={obraOptions.length > 0 ? "Selecione a obra" : "Nenhuma obra cadastrada para esta unidade"}
                   triggerClassName={styles.selectTrigger}
                 />
                 <div style={{ marginTop: 6, fontSize: 12.5, color: "#64748b" }}>
@@ -1084,7 +1139,9 @@ export default function SolicitacaoExternaPage() {
                     Solicitar criação de nova obra
                   </button>
                 </div>
+                {selectedPendingObra && <PendingObraNotice />}
               </div>
+              )}
             </div>
           </div>
 

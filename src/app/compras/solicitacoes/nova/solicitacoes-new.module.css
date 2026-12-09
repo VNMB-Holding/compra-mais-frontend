@@ -884,3 +884,18 @@ textarea.formControl {
   gap: 6px;
   font-weight: 600;
 }
+
+.obraRow {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.obraRow > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .obraRow {
+    flex-direction: column;
+  }
+}

@@ -42,6 +42,10 @@ export interface PurchaseRequest {
   corporateIntegration?: string;
   obraId?: string;
   obraName?: string;
+  /** Solicitação destinada a uma obra (exige obra vinculada para sair do rascunho) */
+  isObra?: boolean;
+  /** Solicitação de criação de obra que esta compra aguarda (fluxo externo) */
+  pendingObraRequestId?: string | null;
   source?: string;
   rawPayload?: any;
   createdAt: string;
