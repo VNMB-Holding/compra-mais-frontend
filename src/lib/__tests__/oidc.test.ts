@@ -117,13 +117,11 @@ describe("Entrar com VNMB (oidc)", () => {
     const p = pending();
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValueOnce(
-          new Response(JSON.stringify({ access_token: "a", id_token: idToken({ nonce: "x" }) }), {
-            status: 200,
-          }),
-        ),
+      vi.fn().mockResolvedValueOnce(
+        new Response(JSON.stringify({ access_token: "a", id_token: idToken({ nonce: "x" }) }), {
+          status: 200,
+        }),
+      ),
     );
     await expect(
       completeVnmbLogin(new URLSearchParams({ code: "c", state: p.state })),
@@ -154,5 +152,42 @@ describe("Entrar com VNMB (oidc)", () => {
     ).rejects.toMatchObject({
       code: "access_denied",
     });
+  });
+});
+
+describe("tentativa automática no retorno", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  it("volta sozinho para o Identity só uma vez em erro técnico", async () => {
+    const { retryLoginOnce, clearLoginRetry } = await import("@/lib/auth/oidc");
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign, origin: window.location.origin });
+    const err = new OidcLoginError("x", "exchange_error");
+    err.redirect = "/compras";
+    expect(retryLoginOnce(err)).toBe(true);
+    expect(retryLoginOnce(err)).toBe(false);
+    clearLoginRetry();
+    expect(retryLoginOnce(null)).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
+  it("não repete quando a conta não tem acesso ou o login foi cancelado", async () => {
+    const { retryLoginOnce } = await import("@/lib/auth/oidc");
+    expect(retryLoginOnce(new OidcLoginError("x", "access_denied"))).toBe(false);
+    expect(retryLoginOnce(new OidcLoginError("x", "aborted"))).toBe(false);
+  });
+
+  it("guarda o destino no erro e reconhece o cancelamento", async () => {
+    await buildAuthorizationUrl({ redirect: "/compras" });
+    await expect(
+      completeVnmbLogin(
+        new URLSearchParams({
+          error: "access_denied",
+          error_description: "End-User aborted interaction",
+        }),
+      ),
+    ).rejects.toMatchObject({ code: "aborted", redirect: "/compras" });
   });
 });
