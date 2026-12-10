@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useMemo, useRef, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
 import styles from "./solicitacao-externa.module.css";
 import { Icon, Select, Tabs, MarketplaceLogo } from "@/components/ui";
 import { useToast } from "@/contexts/ToastContext";
@@ -148,9 +147,8 @@ const UNIDADE_MEDIDA_OPTIONS = [
 ];
 
 export default function SolicitacaoExternaPage() {
-  const router = useRouter();
   const { toast } = useToast();
-  const { user, logout, isLoading: authLoading } = useAuth();
+  const { user, signOut, isLoading: authLoading } = useAuth();
   const { startTour, resetTour } = useTour();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -175,8 +173,7 @@ export default function SolicitacaoExternaPage() {
 
   const handleLogout = () => {
     setUserMenuOpen(false);
-    logout();
-    router.push("/login");
+    signOut();
   };
 
   const [solicitanteNome, setSolicitanteNome] = useState("");

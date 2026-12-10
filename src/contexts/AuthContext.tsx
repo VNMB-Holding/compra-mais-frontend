@@ -12,6 +12,7 @@ import {
   refreshTokenApi,
 } from "@/lib/auth/api";
 import { mapApiRole } from "@/lib/auth/roles";
+import { buildLogoutUrl } from "@/lib/auth/oidc";
 import { setTokenProvider, setUnauthorizedHandler, setRefreshHandler } from "@/lib/api-client";
 import { logError } from "@/lib/utils/error";
 
@@ -337,6 +338,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [completeLogin],
   );
 
+  const completeVnmbLogin = useCallback(
+    async (loginData: Awaited<ReturnType<typeof loginApi>>) => {
+      setIsLoading(true);
+      try {
+        return await completeLogin(loginData);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [completeLogin],
+  );
+
   const logout = useCallback(() => {
     if (refreshToken) {
       logoutApi(refreshToken).catch((err) => logError("logout", err));
@@ -351,13 +364,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     logoutRef.current = logout;
   }, [logout]);
 
+  // Sair pelo menu: encerra também a sessão no VNMB Identity, senão o próximo "Entrar" entra direto.
+  const signOut = useCallback(() => {
+    logout();
+    if (typeof window !== "undefined") {
+      window.location.assign(buildLogoutUrl() ?? "/login");
+    }
+  }, [logout]);
+
   const value: AuthContextType = {
     user,
     isAuthenticated: !!user,
     isLoading,
     login,
     faceLogin,
+    completeVnmbLogin,
     logout,
+    signOut,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

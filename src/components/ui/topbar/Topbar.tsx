@@ -22,7 +22,7 @@ export default function Topbar({ isSidebarCollapsed, onToggleSidebar }: TopbarPr
   >(null);
   const [isHovered, setIsHovered] = useState(false);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
-  const { user, logout, isAuthenticated } = useAuth();
+  const { user, signOut, isAuthenticated } = useAuth();
   const router = useRouter();
   const companyDisplay = user?.tenantName?.toUpperCase() || "NÃO INFORMADO";
 
@@ -127,8 +127,7 @@ export default function Topbar({ isSidebarCollapsed, onToggleSidebar }: TopbarPr
   };
 
   const handleLogout = () => {
-    logout();
-    router.push("/login");
+    signOut();
   };
 
   const getInitials = (name?: string) => {
