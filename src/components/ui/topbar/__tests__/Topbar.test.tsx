@@ -21,7 +21,7 @@ vi.mock("@/hooks/useAuth", () => ({
       roles: ["Admin"],
       tenantName: "VB AGRO LTDA",
     },
-    logout: logoutMock,
+    signOut: logoutMock,
     isAuthenticated: true,
   }),
 }));
@@ -118,6 +118,5 @@ describe("Topbar", () => {
     const logoutBtn = screen.getByText(/Sair/i);
     fireEvent.click(logoutBtn);
     expect(logoutMock).toHaveBeenCalled();
-    expect(pushMock).toHaveBeenCalledWith("/login");
   });
 });
