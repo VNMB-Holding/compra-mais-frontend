@@ -94,6 +94,9 @@ export async function startVnmbLogin(
 }
 
 export class OidcLoginError extends Error {
+  /** Para onde o usuário queria ir, para tentar de novo sem perder o destino. */
+  redirect = "/dashboard";
+
   constructor(
     message: string,
     public readonly code: string,
@@ -103,10 +106,33 @@ export class OidcLoginError extends Error {
   }
 }
 
+const RETRY_KEY = "compra_oidc_retry";
+
+/**
+ * Erros técnicos no retorno (código expirado, falha de rede, Identity fora do ar):
+ * volta uma vez, sozinho, para a tela do Identity. Na segunda falha seguida,
+ * devolve false para a tela mostrar o erro.
+ */
+export function retryLoginOnce(error: OidcLoginError | null): boolean {
+  if (error?.code === "access_denied" || error?.code === "aborted") return false;
+  if (sessionStorage.getItem(RETRY_KEY)) return false;
+  sessionStorage.setItem(RETRY_KEY, "1");
+  void startVnmbLogin({ redirect: error?.redirect });
+  return true;
+}
+
+export function clearLoginRetry() {
+  sessionStorage.removeItem(RETRY_KEY);
+}
+
 const ERROR_MESSAGES: Record<string, string> = {
   access_denied: "Seu usuário não tem acesso ao Compra+. Peça acesso ao administrador.",
   login_required: "Sua sessão expirou. Entre novamente.",
   invalid_state: "O login expirou ou foi aberto em outra aba. Tente entrar novamente.",
+  token_error: "O login do VNMB não respondeu como esperado. Tente de novo em alguns minutos.",
+  exchange_error: "O login do VNMB não respondeu como esperado. Tente de novo em alguns minutos.",
+  server_error:
+    "Não conseguimos falar com o login do VNMB. Verifique sua internet e tente de novo.",
 };
 
 export function describeOidcError(code: string, fallback?: string): string {
@@ -141,8 +167,22 @@ export async function completeVnmbLogin(
   const raw = sessionStorage.getItem(PENDING_KEY);
   sessionStorage.removeItem(PENDING_KEY);
   const pending = raw ? (JSON.parse(raw) as PendingLogin) : null;
+  try {
+    return await finishLogin(search, pending);
+  } catch (err) {
+    if (err instanceof OidcLoginError && pending) err.redirect = pending.redirect;
+    throw err;
+  }
+}
 
+async function finishLogin(
+  search: URLSearchParams,
+  pending: PendingLogin | null,
+): Promise<{ loginData: IdentityLoginResponse; redirect: string }> {
   const error = search.get("error");
+  if (error === "access_denied" && /aborted/i.test(search.get("error_description") || "")) {
+    throw new OidcLoginError("Login cancelado.", "aborted");
+  }
   if (error) {
     throw new OidcLoginError(
       describeOidcError(error, search.get("error_description") || undefined),
