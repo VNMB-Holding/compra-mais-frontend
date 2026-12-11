@@ -190,4 +190,42 @@ describe("AuthContext & useAuth", () => {
     await waitFor(() => expect(authApi.refreshTokenApi).toHaveBeenCalledWith("ref-exp"));
     expect(refreshSpy).toHaveBeenCalled();
   });
+
+  it("uses the refresh token another tab already rotated instead of the stale one", async () => {
+    const expiringToken = makeJwt(60);
+    const freshFromOtherTab = makeJwt(3600);
+    vi.mocked(sessionMod.loadStoredSession).mockReturnValue({
+      accessToken: expiringToken,
+      refreshToken: "ref-tab-a",
+      user: { id: "u1", name: "Maria", email: "m@b.com", role: "ADMIN" } as any,
+    });
+
+    render(
+      <AuthProvider>
+        <TestConsumer />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId("loading").textContent).toBe("false"));
+
+    // Another tab refreshed: storage now holds a new pair.
+    vi.mocked(sessionMod.loadStoredSession).mockReturnValue({
+      accessToken: freshFromOtherTab,
+      refreshToken: "ref-tab-b",
+      user: { id: "u1", name: "Maria", email: "m@b.com", role: "ADMIN" } as any,
+    });
+    vi.mocked(authApi.refreshTokenApi).mockClear();
+
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    // Adopts the other tab's tokens without spending the old refresh token.
+    expect(authApi.refreshTokenApi).not.toHaveBeenCalled();
+
+    await act(async () => {
+      screen.getByText("Logout").click();
+    });
+    expect(authApi.logoutApi).toHaveBeenCalledWith("ref-tab-b");
+  });
 });
