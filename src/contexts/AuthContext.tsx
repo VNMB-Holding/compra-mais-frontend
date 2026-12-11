@@ -65,9 +65,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return activeRefreshPromiseRef.current;
     }
 
-    const currentRefresh =
-      refreshTokenRef.current ||
-      (typeof window !== "undefined" ? localStorage.getItem("compra_refresh_token") : null);
+    // O Identity troca o refresh token a cada renovação e invalida o anterior.
+    // Com várias abas abertas, a mais recente fica no localStorage: usa ela,
+    // e se outra aba já renovou há pouco, aproveita o access token dela.
+    const stored = loadStoredSession();
+    const storedExp = stored ? parseJwtExp(stored.accessToken) : null;
+    if (
+      stored &&
+      stored.refreshToken &&
+      stored.refreshToken !== refreshTokenRef.current &&
+      storedExp &&
+      storedExp - Date.now() > 5 * 60 * 1000
+    ) {
+      setAccessToken(stored.accessToken);
+      setRefreshToken(stored.refreshToken);
+      refreshTokenRef.current = stored.refreshToken;
+      setTokenProvider(() => stored.accessToken);
+      return stored.accessToken;
+    }
+
+    const currentRefresh = stored?.refreshToken || refreshTokenRef.current;
 
     if (!currentRefresh) return null;
 
@@ -351,8 +368,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(() => {
-    if (refreshToken) {
-      logoutApi(refreshToken).catch((err) => logError("logout", err));
+    // O refresh token mais novo pode ter sido gravado por outra aba.
+    const latestRefresh = loadStoredSession()?.refreshToken || refreshToken;
+    if (latestRefresh) {
+      logoutApi(latestRefresh).catch((err) => logError("logout", err));
     }
     setAccessToken(null);
     setRefreshToken(null);
