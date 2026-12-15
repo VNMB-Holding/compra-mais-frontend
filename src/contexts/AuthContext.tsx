@@ -59,6 +59,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [accessToken]);
 
   const activeRefreshPromiseRef = useRef<Promise<string | null> | null>(null);
+  // Refresh token that the Identity last refused, and a counter bumped by every
+  // login/logout so that work started for an older session can tell it is stale.
+  const failedRefreshRef = useRef<string | null>(null);
+  const sessionGenRef = useRef(0);
 
   const doRefreshToken = useCallback(async (): Promise<string | null> => {
     if (activeRefreshPromiseRef.current) {
@@ -105,6 +109,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         return newAccess;
       } catch (err) {
+        failedRefreshRef.current = currentRefresh;
         logError("AuthContext/refreshSession", err);
         return null;
       } finally {
@@ -160,8 +165,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
+      // A request made with an OLD session failed (e.g. a stale session left in the
+      // browser while "Entrar com VNMB" was finishing). If a newer, still valid session
+      // is already stored, keep it: logging out here would revoke the session the user
+      // has just opened and send them back to "sessão expirada" in a loop.
+      const stored = loadStoredSession();
+      const storedExp = stored ? parseJwtExp(stored.accessToken) : null;
+      if (
+        stored &&
+        stored.refreshToken &&
+        stored.refreshToken !== failedRefreshRef.current &&
+        storedExp &&
+        storedExp > Date.now()
+      ) {
+        setAccessToken(stored.accessToken);
+        setRefreshToken(stored.refreshToken);
+        refreshTokenRef.current = stored.refreshToken;
+        setTokenProvider(() => stored.accessToken);
+        setUser(stored.user);
+        return;
+      }
+      // The refused token is not the one of the current session (a login replaced it
+      // while that request was in flight): nothing to log out.
+      if (
+        failedRefreshRef.current &&
+        refreshTokenRef.current &&
+        failedRefreshRef.current !== refreshTokenRef.current
+      ) {
+        return;
+      }
       logoutRef.current();
-      if (typeof window !== "undefined" && window.location.pathname !== "/login") {
+      // Do not leave /login/callback in the middle of the code exchange.
+      if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
         window.location.href = "/login?reason=session_expired";
       }
     });
@@ -169,6 +204,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     async function restore() {
+      const gen = sessionGenRef.current;
       try {
         const stored = loadStoredSession();
         if (stored) {
@@ -225,16 +261,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             };
 
             updatedUser = enrichedUser;
+            if (sessionGenRef.current === gen) {
             saveSession(stored.accessToken, stored.refreshToken, enrichedUser);
+          }
           } catch (e) {
             logError("AuthContext/restoreEnrichment", e);
           }
 
+          // A login finished meanwhile: keep the new session, not this old one.
+          if (sessionGenRef.current !== gen) return;
           setUser(updatedUser);
         } else {
+          if (sessionGenRef.current !== gen) return;
           setUser(null);
         }
       } catch {
+        if (sessionGenRef.current !== gen) return;
         setUser(null);
         clearSession();
       } finally {
@@ -248,6 +290,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const backendUser = loginData.user || {};
 
     const token = loginData.access_token;
+    // Replace any old session at once, before the first API call: requests made
+    // with the old tokens must not be able to log the new session out.
+    sessionGenRef.current += 1;
+    failedRefreshRef.current = null;
+    clearSession();
+    setAccessToken(token);
+    setRefreshToken(loginData.refresh_token);
+    refreshTokenRef.current = loginData.refresh_token;
     setTokenProvider(() => token);
 
     let meRoles: string[] = backendUser.roles || [];
@@ -373,6 +423,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (latestRefresh) {
       logoutApi(latestRefresh).catch((err) => logError("logout", err));
     }
+    sessionGenRef.current += 1;
     setAccessToken(null);
     setRefreshToken(null);
     setUser(null);
