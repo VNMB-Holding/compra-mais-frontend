@@ -69,6 +69,8 @@ describe("rfqsApi", () => {
 
     await rfqsApi.getPublicRfq("r1");
     expect(apiClient.get).toHaveBeenCalledWith("/api/rfqs/public/r1");
+    await rfqsApi.getPublicRfq("r1", "sup 1");
+    expect(apiClient.get).toHaveBeenCalledWith("/api/rfqs/public/r1?supId=sup%201");
 
     await rfqsApi.submitPublicProposal("r1", { supplierId: "s1", unitPrice: 10 } as any);
     expect(apiClient.post).toHaveBeenCalledWith("/api/rfqs/public/r1/proposal", {

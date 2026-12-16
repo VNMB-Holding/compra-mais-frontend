@@ -211,8 +211,9 @@ export const rfqsApi = {
     }
   },
 
-  getPublicRfq: (id: string): Promise<PublicRfq> => {
-    return apiClient.get<PublicRfq>(`/api/rfqs/public/${id}`);
+  getPublicRfq: (id: string, supId?: string): Promise<PublicRfq> => {
+    const query = supId ? `?supId=${encodeURIComponent(supId)}` : "";
+    return apiClient.get<PublicRfq>(`/api/rfqs/public/${id}${query}`);
   },
 
   submitPublicProposal: (id: string, data: PublicProposalPayload) => {

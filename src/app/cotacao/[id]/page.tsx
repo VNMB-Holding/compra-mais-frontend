@@ -94,7 +94,7 @@ export default function CotacaoFornecedorPage() {
       try {
         setLoading(true);
         setError(null);
-        const data = await rfqsApi.getPublicRfq(id);
+        const data = await rfqsApi.getPublicRfq(id, paramSupId || undefined);
         setRfq(data);
 
         const initialPrices: Record<string, number> = {};
