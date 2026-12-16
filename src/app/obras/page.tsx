@@ -26,6 +26,7 @@ import {
   obrasApi,
 } from "@/lib/api/obras";
 import { useToast } from "@/contexts/ToastContext";
+import { useAuth } from "@/hooks/useAuth";
 import { getErrorMessage } from "@/lib/utils/error";
 import styles from "./obras.module.css";
 
@@ -49,6 +50,9 @@ function ObrasPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
+  const { user } = useAuth();
+  // Alçadas da obra substituem as da empresa: só administradores podem alterá-las.
+  const canEditRules = user?.role === "admin";
 
   const initialTab = searchParams?.get("tab") === "pendentes" ? "pendentes" : "obras";
   const [activeTab, setActiveTab] = useState<string>(initialTab);
@@ -223,7 +227,7 @@ function ObrasPageContent() {
         startDate: formStartDate || undefined,
         expectedEndDate: formEndDate || undefined,
         description: formDescription.trim() || undefined,
-        approvalRules: formRules,
+        ...(canEditRules ? { approvalRules: formRules } : {}),
       });
       toast({ variant: "success", title: "Obra criada!", message: `${formName} foi cadastrada com sucesso.` });
       setShowCreateModal(false);
@@ -253,7 +257,7 @@ function ObrasPageContent() {
         startDate: formStartDate || undefined,
         expectedEndDate: formEndDate || undefined,
         description: formDescription.trim() || undefined,
-        approvalRules: formRules,
+        ...(canEditRules ? { approvalRules: formRules } : {}),
       });
       toast({
         variant: "success",
@@ -706,11 +710,13 @@ function ObrasPageContent() {
               </div>
             </div>
 
-                <ObraApprovalRulesEditor
-                  rules={formRules}
-                  onChange={setFormRules}
-                  approvers={approvers}
-                />
+                {canEditRules && (
+                  <ObraApprovalRulesEditor
+                    rules={formRules}
+                    onChange={setFormRules}
+                    approvers={approvers}
+                  />
+                )}
               </div>
 
               <div className={styles.modalFooter}>

@@ -1301,19 +1301,8 @@ export default function RfqDetailPage() {
 
     try {
       setCancelling(true);
+      // O backend já reabre a solicitação de origem ao cancelar a cotação.
       await rfqsApi.updateStatus(rfq?.id || rfqId, "Cancelled", reason);
-      const originReqId = rfq?.purchaseRequest?.id || rfq?.requestId;
-      if (originReqId) {
-        try {
-          await purchaseRequestsApi.updateStatus(
-            originReqId,
-            "Approved",
-            `Cotação ${rfqCode} cancelada. Motivo: ${reason}`,
-          );
-        } catch (reqErr) {
-          console.warn("Falha ao reabrir solicitação de compra de origem:", reqErr);
-        }
-      }
       const updated = await rfqsApi.getById(rfqId);
       setRfq(updated);
       setCancelReason("");
@@ -1769,18 +1758,7 @@ export default function RfqDetailPage() {
             }
             setRfq((prev) => (prev ? { ...prev, status: "Finished" } : null));
 
-            const originReqId = rfq?.purchaseRequest?.id || rfq?.requestId;
-            if (originReqId) {
-              try {
-                await purchaseRequestsApi.updateStatus(
-                  originReqId,
-                  "Finished",
-                  `Pedido de Compra ${createdCode} emitido a partir da RFQ ${rfqCode}. Demanda finalizada com sucesso.`,
-                );
-              } catch (reqErr) {
-                console.warn("Falha ao finalizar solicitação de compra de origem:", reqErr);
-              }
-            }
+            // O backend já marca a solicitação como Finalizada (ou Em cotação, se faltar item) ao emitir o pedido.
 
             toast({
               variant: "success",
