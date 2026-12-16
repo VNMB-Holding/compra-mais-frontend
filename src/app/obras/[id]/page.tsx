@@ -19,6 +19,7 @@ import ObraApprovalRulesEditor from "@/components/obras/ObraApprovalRulesEditor"
 import { adminApi, ApproverOption } from "@/lib/api/admin";
 import { Obra, ObraApprovalRule, ObraStatus, obrasApi } from "@/lib/api/obras";
 import { useToast } from "@/contexts/ToastContext";
+import { useAuth } from "@/hooks/useAuth";
 import {
   PURCHASE_REQUEST_STATUS_MAP,
   getStatusBadgeVariant,
@@ -41,6 +42,9 @@ export default function ObraDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { toast } = useToast();
+  const { user } = useAuth();
+  // Alçadas da obra substituem as da empresa: só administradores podem alterá-las.
+  const canEditRules = user?.role === "admin";
   const id = String(params?.id || "");
 
   const [obra, setObra] = useState<Obra | null>(null);
@@ -127,7 +131,7 @@ export default function ObraDetailPage() {
         managerEmail: managerEmail.trim() || undefined,
         estimatedBudget: budget ? Number(budget) : undefined,
         description: description.trim() || undefined,
-        approvalRules: rules,
+        ...(canEditRules ? { approvalRules: rules } : {}),
       });
       toast({ variant: "success", title: "Obra atualizada!", message: "Alterações salvas com sucesso." });
       await loadData();
@@ -415,9 +419,11 @@ export default function ObraDetailPage() {
               </div>
             </div>
 
-            <div style={{ marginTop: 18 }}>
-              <ObraApprovalRulesEditor rules={rules} onChange={setRules} approvers={approvers} />
-            </div>
+            {canEditRules && (
+              <div style={{ marginTop: 18 }}>
+                <ObraApprovalRulesEditor rules={rules} onChange={setRules} approvers={approvers} />
+              </div>
+            )}
 
             <div className={styles.saveBar}>
               <Button type="submit" disabled={saving}>

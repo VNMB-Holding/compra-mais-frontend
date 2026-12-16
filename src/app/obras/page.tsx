@@ -26,6 +26,8 @@ import {
   obrasApi,
 } from "@/lib/api/obras";
 import { useToast } from "@/contexts/ToastContext";
+import { useAuth } from "@/hooks/useAuth";
+import { ACTION_ROLES, hasAnyRole } from "@/lib/auth/roles";
 import { getErrorMessage } from "@/lib/utils/error";
 import styles from "./obras.module.css";
 
@@ -49,6 +51,10 @@ function ObrasPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
+  const { user } = useAuth();
+  // Alçadas da obra substituem as da empresa: só administradores podem alterá-las.
+  const canEditRules = user?.role === "admin";
+  const canReviewRequests = hasAnyRole(user, ACTION_ROLES.reviewObraRequest);
 
   const initialTab = searchParams?.get("tab") === "pendentes" ? "pendentes" : "obras";
   const [activeTab, setActiveTab] = useState<string>(initialTab);
@@ -223,7 +229,7 @@ function ObrasPageContent() {
         startDate: formStartDate || undefined,
         expectedEndDate: formEndDate || undefined,
         description: formDescription.trim() || undefined,
-        approvalRules: formRules,
+        ...(canEditRules ? { approvalRules: formRules } : {}),
       });
       toast({ variant: "success", title: "Obra criada!", message: `${formName} foi cadastrada com sucesso.` });
       setShowCreateModal(false);
@@ -253,7 +259,7 @@ function ObrasPageContent() {
         startDate: formStartDate || undefined,
         expectedEndDate: formEndDate || undefined,
         description: formDescription.trim() || undefined,
-        approvalRules: formRules,
+        ...(canEditRules ? { approvalRules: formRules } : {}),
       });
       toast({
         variant: "success",
@@ -517,7 +523,14 @@ function ObrasPageContent() {
                     )}
                   </div>
 
-                  {req.status === "Pending" && (
+                  {req.status === "Pending" && !canReviewRequests && (
+                    <div className={styles.requestActions}>
+                      <span className={styles.requestHint}>
+                        Aguardando análise da equipe de compras ou de um administrador.
+                      </span>
+                    </div>
+                  )}
+                  {req.status === "Pending" && canReviewRequests && (
                     <div className={styles.requestActions}>
                       <Button
                         variant="secondary"
@@ -706,11 +719,13 @@ function ObrasPageContent() {
               </div>
             </div>
 
-                <ObraApprovalRulesEditor
-                  rules={formRules}
-                  onChange={setFormRules}
-                  approvers={approvers}
-                />
+                {canEditRules && (
+                  <ObraApprovalRulesEditor
+                    rules={formRules}
+                    onChange={setFormRules}
+                    approvers={approvers}
+                  />
+                )}
               </div>
 
               <div className={styles.modalFooter}>

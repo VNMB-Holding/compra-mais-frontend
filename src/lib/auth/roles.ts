@@ -42,3 +42,24 @@ export function mapApiRole(roles: string[]): UserRole {
   }
   return "solicitante";
 }
+
+/** Ações que o backend restringe por perfil (mesmos @Roles do backend). */
+export const ACTION_ROLES = {
+  reviewObraRequest: ["procurist", "admin"] as UserRole[],
+};
+
+/**
+ * true se o usuário tem algum dos perfis. Considera todos os perfis do Identity
+ * (user.roles), como o backend faz, e não só o perfil principal (user.role).
+ */
+export function hasAnyRole(
+  user: { role?: UserRole; roles?: string[] } | null | undefined,
+  allowed: UserRole[],
+): boolean {
+  if (!user) return false;
+  if (user.role && allowed.includes(user.role)) return true;
+  return (user.roles || []).some((r) => {
+    const mapped = mapApiRole([r]);
+    return mapped !== "solicitante" && allowed.includes(mapped);
+  });
+}
