@@ -5,6 +5,8 @@ const PUBLIC_PATHS = [
   "/unauthorized",
   "/aprovacao",
   "/cotacao",
+  "/mock-email",
+  "/email-templates",
 ];
 
 export function proxy(request: NextRequest) {
